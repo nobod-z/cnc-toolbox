@@ -61,7 +61,7 @@ Vitest runs in plain Node. A test that needs a DOM, such as `HoldButton.test.ts`
 
 App code reaches `localStorage` only through `readStored` and `writeStored` in `src/shared/storage.ts`. The one exception is an inline script in `index.html`, which reads the theme key to set the theme before first paint.
 
-- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1` and `cnc-helper.centering.v1` (points as angle and typed reading, mode, snap). The prefix matters because sites on one origin share storage.
+- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1` and `cnc-helper.centering.v1` (points as angle and typed reading, mode, snap). The prefix matters because sites on one origin share storage. It keeps the old project name `cnc-helper` on purpose: renaming it would orphan saved data.
 - Values are JSON. The caller passes a `parse` function that validates the value or returns `undefined`.
 - Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory; the centering module also tells the user that measurements are not saved.
 - When the stored shape changes incompatibly, bump `v<N>`. If the old data is worth keeping, read the old key once and convert it.

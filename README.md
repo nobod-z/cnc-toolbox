@@ -25,13 +25,13 @@ Needs Node.js 22.12 or newer.
 
 ```powershell
 # PowerShell
-$env:VITE_BASE_PATH = '/cnc-helper/'; npm run build; npm run preview
+$env:VITE_BASE_PATH = '/cnc-toolbox/'; npm run build; npm run preview
 Remove-Item Env:VITE_BASE_PATH
 ```
 
 ```bash
 # bash; leave out the leading slash, because Git Bash on Windows would rewrite it
-VITE_BASE_PATH=cnc-helper npm run build && VITE_BASE_PATH=cnc-helper npm run preview
+VITE_BASE_PATH=cnc-toolbox npm run build && VITE_BASE_PATH=cnc-toolbox npm run preview
 ```
 
 ## Deployment to GitHub Pages

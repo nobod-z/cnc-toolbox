@@ -6,10 +6,10 @@ describe('normalizeBasePath', () => {
     expect(normalizeBasePath(value)).toBe('/');
   });
 
-  it.each(['/cnc-helper/', '/cnc-helper', 'cnc-helper/', 'cnc-helper', '//cnc-helper//'])(
+  it.each(['/cnc-toolbox/', '/cnc-toolbox', 'cnc-toolbox/', 'cnc-toolbox', '//cnc-toolbox//'])(
     'normalizes %j',
     (value) => {
-      expect(normalizeBasePath(value)).toBe('/cnc-helper/');
+      expect(normalizeBasePath(value)).toBe('/cnc-toolbox/');
     },
   );
 
@@ -19,8 +19,8 @@ describe('normalizeBasePath', () => {
 
   it.each([
     'https://example.com/app/',
-    // What Git Bash on Windows makes of "/cnc-helper/".
-    'C:/Program Files/Git/cnc-helper/',
+    // What Git Bash on Windows makes of "/cnc-toolbox/".
+    'C:/Program Files/Git/cnc-toolbox/',
     './',
     '../up',
     'a//b',

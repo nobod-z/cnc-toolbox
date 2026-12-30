@@ -15,8 +15,8 @@ export function normalizeBasePath(value: string | undefined): string {
   if (path === '') return '/';
   if (!SEGMENTS.test(path) || path.split('/').some((segment) => /^\.+$/.test(segment))) {
     throw new Error(
-      `Invalid VITE_BASE_PATH "${value}": expected a folder such as /cnc-helper/. ` +
-        'Git Bash on Windows rewrites values with a leading slash; pass cnc-helper instead.',
+      `Invalid VITE_BASE_PATH "${value}": expected a folder such as /cnc-toolbox/. ` +
+        'Git Bash on Windows rewrites values with a leading slash; pass cnc-toolbox instead.',
     );
   }
   return `/${path}/`;
