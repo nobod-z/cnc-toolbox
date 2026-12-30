@@ -9,8 +9,8 @@ const VIEW = 180;
 /** Less space below: no label there, only room for a handle and its hit area. */
 const VIEW_BELOW = 152;
 const RADIUS = 120;
-/** At 320px screens one unit is about 0.8px, so this still gives a 44px target. */
-const HIT_RADIUS = 30;
+/** At 320px screens one unit is about 0.73px, so this still gives a 44px target. */
+const HIT_RADIUS = 31;
 /** Pointer travel in CSS pixels before a press counts as a drag. */
 const DRAG_THRESHOLD_PX = 4;
 const ARROW_MIN = 30;
@@ -116,6 +116,11 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
   };
 
+  // SVG has no z-index: the active handle is drawn last, so close neighbors never cover it.
+  const drawOrder = points
+    .map((point, i) => ({ point, number: i + 1 }))
+    .sort((a, b) => Number(a.point.id === activeId) - Number(b.point.id === activeId));
+
   const summary = points.map((point, i) => `bod ${i + 1}: ${point.angleDeg}°`).join(', ');
   const arcStart = polar(18, 156);
   const arcEnd = polar(40, 156);
@@ -173,7 +178,7 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
 
       {result && <ShiftVector result={result} />}
 
-      {points.map((point, i) => {
+      {drawOrder.map(({ point, number }) => {
         const { x, y } = polar(point.angleDeg, RADIUS);
         const active = point.id === activeId;
         return (
@@ -185,7 +190,7 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
           >
             <circle className="ctr-handle-hit" r={HIT_RADIUS} />
             <circle className="ctr-handle-mark" r={active ? 19 : 15} />
-            <text>{i + 1}</text>
+            <text>{number}</text>
           </g>
         );
       })}

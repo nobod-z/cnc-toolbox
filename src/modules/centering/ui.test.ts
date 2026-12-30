@@ -127,6 +127,13 @@ describe('Dial', () => {
     expect(plusY).toContain('rotate(-90)');
   });
 
+  it('draws the active handle last, so close neighbors never cover its number', () => {
+    // dial() marks p1 as active.
+    const html = dial(stateOf('hole', [0, ''], [5, ''], [10, '']));
+    const drawn = [...html.matchAll(/<text>(\d+)<\/text>/g)].map((match) => match[1]);
+    expect(drawn).toEqual(['2', '3', '1']);
+  });
+
   it('draws a dot for zero shift and nothing without a result', () => {
     const zero = dial(stateOf('hole', [0, '5'], [120, '5'], [240, '5']));
     expect(zero).toContain('ctr-shift-zero');

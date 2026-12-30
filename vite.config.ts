@@ -1,10 +1,30 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
-  // Relative URLs, so the same build works at a domain root or in a subfolder.
-  base: './',
+/** One or more path segments of characters that need no escaping in a URL. */
+const SEGMENTS = /^[\w.~-]+(\/[\w.~-]+)*$/;
+
+/**
+ * Turns VITE_BASE_PATH into a base with a leading and trailing slash; empty means "/".
+ * Throws rather than building an app whose every asset URL is broken.
+ */
+export function normalizeBasePath(value: string | undefined): string {
+  const path = (value ?? '').trim().replace(/^\/+|\/+$/g, '');
+  if (path === '') return '/';
+  if (!SEGMENTS.test(path) || path.split('/').some((segment) => /^\.+$/.test(segment))) {
+    throw new Error(
+      `Invalid VITE_BASE_PATH "${value}": expected a folder such as /cnc-helper/. ` +
+        'Git Bash on Windows rewrites values with a leading slash; pass cnc-helper instead.',
+    );
+  }
+  return `/${path}/`;
+}
+
+export default defineConfig(({ mode }) => ({
+  // Folder the app is served from; see "Base path and deployment" in docs/architecture.md.
+  base: normalizeBasePath(loadEnv(mode, '.').VITE_BASE_PATH),
   plugins: [
     react(),
     VitePWA({
@@ -28,6 +48,7 @@ export default defineConfig({
         lang: 'sk',
         dir: 'ltr',
         display: 'standalone',
+        // Relative to the manifest URL, so these and the icons follow the base path.
         start_url: './',
         scope: './',
         theme_color: '#101214',
@@ -47,4 +68,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
-});
+}));

@@ -41,11 +41,21 @@ The result is computed on every render and never stored. Missing or invalid text
 ## PWA and caching
 
 - `vite-plugin-pwa` generates a Workbox service worker that precaches the build output matched by `globPatterns` in `vite.config.ts` (js, css, html, svg, png, ico, woff2) and the manifest. After the first visit the app starts offline. A new asset type must be added to that list, or it will be missing offline.
-- `base: './'` keeps all URLs relative, so one build works at a domain root or in a subfolder such as GitHub Pages.
+- The service worker's URL and scope follow the base path. The manifest uses relative URLs (`./`, `icon-192.png`), which resolve against its own address, so they need no base path.
 - Updates install in the background (`autoUpdate`, `skipWaiting`, `clientsClaim`) and appear the next time the app is opened or reloaded. The page is never reloaded by force, because that could wipe a measurement in progress. For this reason, do not use `virtual:pwa-register`.
 - Import modules statically, not with `lazy()`. A new service worker deletes the old cache, so an open page could no longer load an old chunk.
 - Service workers need HTTPS or `localhost`. Opening the app from a phone through `http://<LAN address>` works, but without offline support.
 - `public/icon.svg` is the icon source. After changing it, re-render `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (180 px). Keep the art inside the central 80% circle, because the 512 px file is also the maskable icon.
+
+## Base path and deployment
+
+- `VITE_BASE_PATH` is the folder the app is served from. `normalizeBasePath` in `vite.config.ts` adds the missing slashes, treats empty as `/` and fails the build on anything that is not a plain folder path. One build works only under the path it was built for, and `vite preview` needs the same value.
+- Never write a root-absolute URL such as `/icon.svg` in TypeScript or in the manifest; it would break under a subfolder. Use a relative URL, an asset import or `import.meta.env.BASE_URL`.
+- `.github/workflows/deploy-pages.yml` typechecks, tests, builds and deploys to GitHub Pages on every push to `main`. It sets `VITE_BASE_PATH` to `/` for a repository named `*.github.io`, otherwise to `/<repository>/`. First-time setup is in `README.md`.
+
+## Tests
+
+Vitest runs in plain Node. A test that needs a DOM, such as `HoldButton.test.ts`, starts with `// @vitest-environment happy-dom`.
 
 ## Persistence
 
