@@ -1,0 +1,145 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { CenteringModule } from './CenteringModule';
+import { Dial } from './Dial';
+import { ResultPanel } from './ResultPanel';
+import { createDefaultState, solveState, type CenteringState, type PointInput } from './state';
+
+/** Builds a state from [angle, typed reading] pairs. */
+function stateOf(mode: CenteringState['mode'], ...pairs: [number, string][]): CenteringState {
+  const points: PointInput[] = pairs.map(([angleDeg, reading], i) => ({
+    id: `p${i + 1}`,
+    angleDeg,
+    angleDraft: null,
+    reading,
+  }));
+  return { points, mode, snap: 15 };
+}
+
+/** Visible text of the result panel, without tags. */
+function panel(state: CenteringState): string {
+  const element = createElement(ResultPanel, {
+    state,
+    result: solveState(state),
+    onModeChange: () => {},
+  });
+  return renderToStaticMarkup(element).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+}
+
+function dial(state: CenteringState): string {
+  const result = solveState(state);
+  return renderToStaticMarkup(
+    createElement(Dial, {
+      points: state.points,
+      activeId: 'p1',
+      snap: state.snap,
+      result: result.ok ? result : null,
+      onSelect: () => {},
+      onDrag: () => {},
+    }),
+  );
+}
+
+const EMPTY = 'X — mm Y — mm';
+const cross: [number, string][] = [
+  [0, '15'],
+  [90, '-8'],
+  [180, '-15'],
+  [270, '8'],
+];
+
+describe('ResultPanel', () => {
+  it('shows signed millimeters and flips them between hole and boss', () => {
+    expect(panel(stateOf('hole', ...cross))).toContain('X -0.015 mm Y +0.008 mm');
+    expect(panel(stateOf('boss', ...cross))).toContain('X +0.015 mm Y -0.008 mm');
+  });
+
+  it('accepts a decimal comma', () => {
+    const text = panel(stateOf('boss', [0, '15,5'], [90, '0'], [180, '-15.5'], [270, '0']));
+    expect(text).toMatch(/X \+0\.01[56] mm/);
+  });
+
+  it('shows no coordinates while a reading is missing and names the point', () => {
+    const text = panel(stateOf('hole', [0, '1'], [120, ''], [240, '-']));
+    expect(text).toContain(EMPTY);
+    expect(text).toContain('Zadajte odchýlku, bod: 2, 3.');
+  });
+
+  it('separates invalid text from missing text', () => {
+    const text = panel(stateOf('hole', [0, 'abc'], [120, ''], [240, '1']));
+    expect(text).toContain('Neplatná odchýlka, bod: 1.');
+    expect(text).toContain('Zadajte odchýlku, bod: 2.');
+  });
+
+  it('shows the residual only from 4 points', () => {
+    expect(panel(stateOf('hole', [0, '1'], [120, '2'], [240, '3']))).not.toContain('Ovalita');
+    expect(panel(stateOf('hole', ...cross))).toContain('Ovalita / max. chyba 0.0 µm');
+  });
+
+  it.each([
+    ['19.9', false],
+    ['20', true],
+  ])('flags a residual of %s um: %s', (amplitude, flagged) => {
+    const text = panel(
+      stateOf('hole', [0, amplitude], [90, `-${amplitude}`], [180, amplitude], [270, `-${amplitude}`]),
+    );
+    expect(text).toContain(`${Number(amplitude).toFixed(1)} µm`);
+    expect(text.includes('Body nesedia na kružnicu')).toBe(flagged);
+  });
+
+  it('reports a duplicate angle as an error when it blocks the result', () => {
+    const text = panel(stateOf('hole', [0, '1'], [0.3, '2'], [180, '3']));
+    expect(text).toContain(EMPTY);
+    expect(text).toContain('Body 1 a 2 majú rovnaký uhol');
+    expect(text).toContain('Stred sa nedá určiť');
+  });
+
+  it('only warns about a duplicate angle when the result is still valid', () => {
+    const text = panel(stateOf('hole', [0, '1'], [120, '2'], [240, '3'], [0, '1']));
+    expect(text).toContain('Body 1 a 4 majú rovnaký uhol');
+    expect(text).not.toContain('Stred sa nedá určiť');
+    expect(text).not.toContain(EMPTY);
+  });
+
+  it('reports singular geometry without duplicates', () => {
+    const text = panel(stateOf('hole', [0, '1'], [1, '2'], [2, '3']));
+    expect(text).toContain(EMPTY);
+    expect(text).toContain('Body sú príliš blízko pri sebe');
+  });
+
+  it('warns about a narrow arc but keeps the result', () => {
+    const text = panel(stateOf('hole', [0, '1'], [20, '2'], [40, '3']));
+    expect(text).toContain('Body sú nevhodne rozložené');
+    expect(text).not.toContain(EMPTY);
+  });
+});
+
+describe('Dial', () => {
+  it('draws +Y up: C90 sits above the center', () => {
+    expect(dial(stateOf('hole', [90, ''], [180, ''], [270, '']))).toMatch(
+      /translate\([-\d.e]+ -120\)/,
+    );
+  });
+
+  it('points the vector along the shift returned by the solver', () => {
+    const plusY = dial(stateOf('boss', [0, '0'], [90, '40'], [180, '0'], [270, '-40']));
+    expect(plusY).toContain('rotate(-90)');
+  });
+
+  it('draws a dot for zero shift and nothing without a result', () => {
+    const zero = dial(stateOf('hole', [0, '5'], [120, '5'], [240, '5']));
+    expect(zero).toContain('ctr-shift-zero');
+    expect(zero).not.toContain('ctr-shift-head');
+    expect(dial(createDefaultState())).not.toContain('ctr-shift');
+  });
+});
+
+describe('CenteringModule', () => {
+  it('renders defaults when storage is unavailable', () => {
+    const html = renderToStaticMarkup(createElement(CenteringModule));
+    expect(html.match(/placeholder="0"/g)).toHaveLength(3);
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('Podržte 2 s pre vymazanie');
+  });
+});

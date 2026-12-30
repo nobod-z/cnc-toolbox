@@ -9,6 +9,9 @@
   --line: #6b757e;
   /* Reserved for active probe handles and the shift vector. Nothing else. */
   --accent: #ffa31a;
+  /* Status colors, always paired with an icon and text. */
+  --warning: #ffe066;
+  --danger: #ff8a80;
   --touch: 48px;
   --font-ui: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
@@ -21,6 +24,8 @@
   --text-muted: #454d54;
   --line: #737c84;
   --accent: #b34700;
+  --warning: #6b5600;
+  --danger: #b00030;
 }
 
 *,

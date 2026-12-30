@@ -11,7 +11,7 @@ A toolbox of independent workshop modules inside one small shell. Everything run
 | `src/modules/<id>/` | One module: its component, pure logic and tests |
 | `src/shared/` | Code used by both the shell and modules |
 
-Dependencies point one way: `app` → `modules` → `shared`. Modules do not import from `app` or from each other. One test breaks this today: `src/shared/storage.test.ts` imports the theme parser from `src/app/theme.ts`. Logic that can be wrong (math, parsing) lives in pure `.ts` files without React, next to its tests.
+Dependencies point one way: `app` → `modules` → `shared`. Modules do not import from `app` or from each other. Tests follow the same rule. Logic that can be wrong (math, parsing) lives in pure `.ts` files without React, next to its tests.
 
 ## Module registry
 
@@ -19,14 +19,24 @@ Dependencies point one way: `app` → `modules` → `shared`. Modules do not imp
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable id, used in the URL hash (`#/centering`); future module storage keys should use it as `<name>` |
+| `id` | Stable id, used in the URL hash (`#/centering`) and as `<name>` in storage keys |
 | `name`, `shortDescription` | Slovak UI copy |
 | `requiresAuth: boolean` | The shell refuses to render the module while no auth provider exists |
 | `component` | React component without props |
 
 To add a module, create `src/modules/<id>/` and add one entry to `modules`. Navigation uses plain hash links, so static hosting needs no rewrite rules. An empty or unknown hash shows `defaultModule`.
 
-Only `centering` is registered so far. Its math engine is finished; its component is still a placeholder.
+Only `centering` is registered so far:
+
+| File | Responsibility |
+|---|---|
+| `math.ts` | Solver and `formatMm`; see "Centering math" |
+| `input.ts` | Parsing typed numbers, angle normalization, drag snapping |
+| `state.ts` | State, reducer, presets, stored-state validation, call into the solver |
+| `hold.ts` | Timer behind the 2 s hold |
+| `CenteringModule.tsx` | Wires state, persistence and layout; the other `.tsx` files are its parts |
+
+The result is computed on every render and never stored. Missing or invalid text reaches the solver as `NaN`, so it returns `NON_FINITE_INPUT` with the ids of those points. `state.ts` repeats the solver's 0.5° duplicate limit to name the colliding points; a test fails if the two drift apart.
 
 ## PWA and caching
 
@@ -41,9 +51,9 @@ Only `centering` is registered so far. Its math engine is finished; its componen
 
 App code reaches `localStorage` only through `readStored` and `writeStored` in `src/shared/storage.ts`. The one exception is an inline script in `index.html`, which reads the theme key to set the theme before first paint.
 
-- Keys look like `cnc-helper.<name>.v<N>`. The only key so far is `cnc-helper.theme.v1`. The prefix matters because sites on one origin share storage.
+- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1` and `cnc-helper.centering.v1` (points as angle and typed reading, mode, snap). The prefix matters because sites on one origin share storage.
 - Values are JSON. The caller passes a `parse` function that validates the value or returns `undefined`.
-- Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory.
+- Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory; the centering module also tells the user that measurements are not saved.
 - When the stored shape changes incompatibly, bump `v<N>`. If the old data is worth keeping, read the old key once and convert it.
 - If the theme key or its format changes, update the inline script too.
 
