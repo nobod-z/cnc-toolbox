@@ -11,7 +11,7 @@ A toolbox of independent workshop modules inside one small shell. Everything run
 | `src/modules/<id>/` | One module: its component, pure logic and tests |
 | `src/shared/` | Code used by both the shell and modules |
 
-Dependencies point one way: `app` → `modules` → `shared`. Modules do not import from `app` or from each other. Logic that can be wrong (math, parsing) lives in pure `.ts` files without React, next to its tests.
+Dependencies point one way: `app` → `modules` → `shared`. Modules do not import from `app` or from each other. One test breaks this today: `src/shared/storage.test.ts` imports the theme parser from `src/app/theme.ts`. Logic that can be wrong (math, parsing) lives in pure `.ts` files without React, next to its tests.
 
 ## Module registry
 
@@ -19,16 +19,18 @@ Dependencies point one way: `app` → `modules` → `shared`. Modules do not imp
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable id, used in the URL hash (`#/centering`) and in storage keys |
+| `id` | Stable id, used in the URL hash (`#/centering`); future module storage keys should use it as `<name>` |
 | `name`, `shortDescription` | Slovak UI copy |
 | `requiresAuth: boolean` | The shell refuses to render the module while no auth provider exists |
 | `component` | React component without props |
 
-To add a module, create `src/modules/<id>/` and add one entry to `modules`. Navigation uses plain hash links, so static hosting needs no rewrite rules. An unknown hash shows the default module.
+To add a module, create `src/modules/<id>/` and add one entry to `modules`. Navigation uses plain hash links, so static hosting needs no rewrite rules. An empty or unknown hash shows `defaultModule`.
+
+Only `centering` is registered so far. Its math engine is finished; its component is still a placeholder.
 
 ## PWA and caching
 
-- `vite-plugin-pwa` generates a Workbox service worker that precaches every built asset. After the first visit the app starts offline.
+- `vite-plugin-pwa` generates a Workbox service worker that precaches the build output matched by `globPatterns` in `vite.config.ts` (js, css, html, svg, png, ico, woff2) and the manifest. After the first visit the app starts offline. A new asset type must be added to that list, or it will be missing offline.
 - `base: './'` keeps all URLs relative, so one build works at a domain root or in a subfolder such as GitHub Pages.
 - Updates install in the background (`autoUpdate`, `skipWaiting`, `clientsClaim`) and appear the next time the app is opened or reloaded. The page is never reloaded by force, because that could wipe a measurement in progress. For this reason, do not use `virtual:pwa-register`.
 - Import modules statically, not with `lazy()`. A new service worker deletes the old cache, so an open page could no longer load an old chunk.
@@ -37,13 +39,13 @@ To add a module, create `src/modules/<id>/` and add one entry to `modules`. Navi
 
 ## Persistence
 
-All `localStorage` access goes through `readStored` and `writeStored` in `src/shared/storage.ts`.
+App code reaches `localStorage` only through `readStored` and `writeStored` in `src/shared/storage.ts`. The one exception is an inline script in `index.html`, which reads the theme key to set the theme before first paint.
 
-- Keys look like `cnc-helper.<name>.v<N>`. The prefix matters because sites on one origin share storage.
+- Keys look like `cnc-helper.<name>.v<N>`. The only key so far is `cnc-helper.theme.v1`. The prefix matters because sites on one origin share storage.
 - Values are JSON. The caller passes a `parse` function that validates the value or returns `undefined`.
-- Missing, corrupted or blocked storage yields the fallback. The app must keep working in memory.
+- Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory.
 - When the stored shape changes incompatibly, bump `v<N>`. If the old data is worth keeping, read the old key once and convert it.
-- The theme key is also read by an inline script in `index.html`, which sets the theme before first paint.
+- If the theme key or its format changes, update the inline script too.
 
 ## Adding a backend or auth later
 
@@ -65,6 +67,7 @@ Implemented in `src/modules/centering/math.ts`. A dial indicator is mounted in t
 - `deviationUm` is in micrometers: `15` means `+0.015 mm`. `+` means the plunger is more compressed.
 - `mode` is `'hole'` (Diera) or `'boss'` (Čap).
 - The output is a relative move of the spindle from its current position.
+- `solveCentering(mode, points)` never throws. It returns `{ ok: true, ... }` with the shift, `dialZeroUm` (`d0`), residuals and `narrowArcWarning`, or `{ ok: false, error: { code, pointIds } }`.
 
 ### Fit
 
@@ -103,13 +106,14 @@ For N ≥ 4, `r_i = y_i − ŷ_i` and `maxResidualUm = max|r_i|`. For N = 3 the 
 
 ### Geometry checks
 
-Angles are reduced to `[0, 360)` before anything else. Checks run in this order:
+Checks run in this order. Angles are reduced to `[0, 360)` after step 2.
 
 1. Fewer than 3 points → `TOO_FEW_POINTS`.
-2. `NaN` or `Infinity` in any angle or reading → `NON_FINITE_INPUT`, with the ids of the offending points. Readings so large that the sums overflow return the same code without ids.
+2. `NaN` or `Infinity` in any angle or reading → `NON_FINITE_INPUT`, with the ids of the offending points.
 3. Fewer than 3 distinct angles → `SINGULAR_GEOMETRY`. Angles less than 0.5° apart count as one, also across 0°/360°.
-4. `errorGain` above 1000 → `SINGULAR_GEOMETRY`.
-5. `errorGain` above 10, or angular span below 60° → valid result with `narrowArcWarning: true`.
+4. `errorGain` above 1000 (1 µm of noise could move the center by about 1000 µm) → `SINGULAR_GEOMETRY`.
+5. Readings so large that the results overflow → `NON_FINITE_INPUT`, without ids.
+6. `errorGain` above 10 (1 µm of noise could move the center by about 10 µm), or angular span below 60° → valid result with `narrowArcWarning: true`.
 
 ```
 errorGain = sqrt(N / (3·λmin))      λmin = smaller eigenvalue of S
@@ -123,7 +127,7 @@ span      = 360° − largest gap between neighboring angles
 | 0, 120, 240 | 0.8 | valid |
 | 0, 90, 180 | 1.2 | valid |
 | 0, 30, 60 | 9.1 | valid |
-| 0, 10, 20 | 80 | warning |
+| 0, 10, 20 | 81 | warning |
 | 0, 1, 180 | 81 | warning |
 | 0, 5, 10 | 322 | warning |
 | 0, 1, 2 | about 8000 | singular |
