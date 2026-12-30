@@ -1,0 +1,204 @@
+/* Design rules: docs/ui.md */
+
+:root {
+  color-scheme: dark;
+  --bg: #101214;
+  --surface: #1a1d21;
+  --text: #f2f4f5;
+  --text-muted: #b0b8bf;
+  --line: #6b757e;
+  /* Reserved for active probe handles and the shift vector. Nothing else. */
+  --accent: #ffa31a;
+  --touch: 48px;
+  --font-ui: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f4f5;
+  --surface: #ffffff;
+  --text: #111417;
+  --text-muted: #454d54;
+  --line: #737c84;
+  --accent: #b34700;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.5 var(--font-ui);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.shell {
+  display: grid;
+  grid-template: 'top' auto 'nav' auto 'main' 1fr / minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) 1rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.brand-mark,
+.theme-toggle svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.theme-toggle .filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.theme-toggle:hover,
+.module-nav a:hover {
+  background: var(--bg);
+}
+
+.module-nav {
+  grid-area: nav;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.module-nav ul {
+  display: flex;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 1rem;
+  border-bottom: 4px solid transparent;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Inset, because the scrolling list would clip an outer outline. */
+.module-nav a:focus-visible {
+  outline-offset: -3px;
+}
+
+.module-nav a[aria-current='page'] {
+  border-color: var(--text);
+  font-weight: 700;
+}
+
+.content {
+  grid-area: main;
+  width: 100%;
+  max-width: 64rem;
+  padding: 1.25rem 1rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+.lead {
+  max-width: 60ch;
+  margin-top: 0.375rem;
+  color: var(--text-muted);
+}
+
+.notice {
+  max-width: 60ch;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.notice h2 + p {
+  margin-top: 0.375rem;
+}
+
+@media (min-width: 800px) {
+  .shell {
+    grid-template: 'top top' auto 'nav main' 1fr / 16rem minmax(0, 1fr);
+  }
+
+  .module-nav {
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+
+  .module-nav ul {
+    flex-direction: column;
+  }
+
+  .module-nav a {
+    border-bottom: 0;
+    border-left: 4px solid transparent;
+  }
+
+  .content {
+    padding: 2rem;
+  }
+
+  h1 {
+    font-size: 1.875rem;
+  }
+}

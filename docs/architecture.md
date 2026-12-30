@@ -1,0 +1,143 @@
+# Architecture
+
+A toolbox of independent workshop modules inside one small shell. Everything runs in the browser and works without a network. There is no backend.
+
+## Structure
+
+| Path | Responsibility |
+|---|---|
+| `src/app/` | Shell: layout, navigation, theme |
+| `src/modules/registry.ts` | List of modules; the only place the shell learns about them |
+| `src/modules/<id>/` | One module: its component, pure logic and tests |
+| `src/shared/` | Code used by both the shell and modules |
+
+Dependencies point one way: `app` → `modules` → `shared`. Modules do not import from `app` or from each other. Logic that can be wrong (math, parsing) lives in pure `.ts` files without React, next to its tests.
+
+## Module registry
+
+`ModuleDefinition` has these fields:
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable id, used in the URL hash (`#/centering`) and in storage keys |
+| `name`, `shortDescription` | Slovak UI copy |
+| `requiresAuth: boolean` | The shell refuses to render the module while no auth provider exists |
+| `component` | React component without props |
+
+To add a module, create `src/modules/<id>/` and add one entry to `modules`. Navigation uses plain hash links, so static hosting needs no rewrite rules. An unknown hash shows the default module.
+
+## PWA and caching
+
+- `vite-plugin-pwa` generates a Workbox service worker that precaches every built asset. After the first visit the app starts offline.
+- `base: './'` keeps all URLs relative, so one build works at a domain root or in a subfolder such as GitHub Pages.
+- Updates install in the background (`autoUpdate`, `skipWaiting`, `clientsClaim`) and appear the next time the app is opened or reloaded. The page is never reloaded by force, because that could wipe a measurement in progress. For this reason, do not use `virtual:pwa-register`.
+- Import modules statically, not with `lazy()`. A new service worker deletes the old cache, so an open page could no longer load an old chunk.
+- Service workers need HTTPS or `localhost`. Opening the app from a phone through `http://<LAN address>` works, but without offline support.
+- `public/icon.svg` is the icon source. After changing it, re-render `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (180 px). Keep the art inside the central 80% circle, because the 512 px file is also the maskable icon.
+
+## Persistence
+
+All `localStorage` access goes through `readStored` and `writeStored` in `src/shared/storage.ts`.
+
+- Keys look like `cnc-helper.<name>.v<N>`. The prefix matters because sites on one origin share storage.
+- Values are JSON. The caller passes a `parse` function that validates the value or returns `undefined`.
+- Missing, corrupted or blocked storage yields the fallback. The app must keep working in memory.
+- When the stored shape changes incompatibly, bump `v<N>`. If the old data is worth keeping, read the old key once and convert it.
+- The theme key is also read by an inline script in `index.html`, which sets the theme before first paint.
+
+## Adding a backend or auth later
+
+Nothing below exists yet. Build it only when a module needs it.
+
+- **Auth:** add a provider in `src/app/` and replace the `requiresAuth` branch in `App.tsx` with a session check. Hiding a module in the client is not security; the server must authorize every request.
+- **API:** put one client in `src/shared/`, configured by the `VITE_*` variables listed in `.env.example`. Validate responses like any other untrusted input.
+- **Sync:** `localStorage` stays the offline copy. Modules keep calling `src/shared/`, so the storage behind it can change without touching module code.
+- **Caching:** the service worker precaches build assets only. API responses need an explicit caching decision, and private data must not be cached by default.
+
+## Centering math
+
+Implemented in `src/modules/centering/math.ts`. A dial indicator is mounted in the spindle and touches a round feature at several angles. The result is the spindle move that brings it to the feature center.
+
+### Conventions
+
+- Machine view from above: `+X` right, `+Y` up. `C0` lies on `+X` and angles grow counterclockwise.
+- The angle is that of the contact point on the feature.
+- `deviationUm` is in micrometers: `15` means `+0.015 mm`. `+` means the plunger is more compressed.
+- `mode` is `'hole'` (Diera) or `'boss'` (Čap).
+- The output is a relative move of the spindle from its current position.
+
+### Fit
+
+For N ≥ 3 points, ordinary least squares fits
+
+```
+y_i = d0 + a·cos(θ_i) + b·sin(θ_i)      [µm]
+```
+
+`d0` absorbs the arbitrary dial zero, so adding a constant to every reading changes nothing else.
+
+The code subtracts the means of `cos`, `sin` and `y` first. This removes `d0` and leaves a 2×2 system that is equivalent to the 3×3 normal equations. With `S` as the 2×2 scatter matrix of the centered `cos` and `sin`:
+
+```
+S · [a, b]ᵀ = [Σ cos'·y', Σ sin'·y']ᵀ
+d0 = mean(y) − a·mean(cos) − b·mean(sin)
+```
+
+### Shift
+
+| Mode | `s` | Reason |
+|---|---|---|
+| `hole` | −1 | Compressed on `+X`: the wall is closer there, so move `−X` |
+| `boss` | +1 | Compressed on `+X`: the boss protrudes there, so move `+X` |
+
+```
+shiftXMm = s·a / 1000      shiftRadiusMm = hypot(shiftXMm, shiftYMm)
+shiftYMm = s·b / 1000      shiftAngleDeg = atan2(shiftYMm, shiftXMm) in [0, 360)
+```
+
+The angle is `0` when the radius is below 1e-9 mm, where direction has no meaning.
+
+### Residuals
+
+For N ≥ 4, `r_i = y_i − ŷ_i` and `maxResidualUm = max|r_i|`. For N = 3 the fit is always exact, so `residuals` and `maxResidualUm` are `null`.
+
+### Geometry checks
+
+Angles are reduced to `[0, 360)` before anything else. Checks run in this order:
+
+1. Fewer than 3 points → `TOO_FEW_POINTS`.
+2. `NaN` or `Infinity` in any angle or reading → `NON_FINITE_INPUT`, with the ids of the offending points. Readings so large that the sums overflow return the same code without ids.
+3. Fewer than 3 distinct angles → `SINGULAR_GEOMETRY`. Angles less than 0.5° apart count as one, also across 0°/360°.
+4. `errorGain` above 1000 → `SINGULAR_GEOMETRY`.
+5. `errorGain` above 10, or angular span below 60° → valid result with `narrowArcWarning: true`.
+
+```
+errorGain = sqrt(N / (3·λmin))      λmin = smaller eigenvalue of S
+span      = 360° − largest gap between neighboring angles
+```
+
+`errorGain` tells roughly how many micrometers of center error one micrometer of reading noise causes in the worst direction. The factor N/3 stops repeated readings at the same poor positions from hiding bad geometry. Reference values:
+
+| Angles | `errorGain` | Outcome |
+|---|---|---|
+| 0, 120, 240 | 0.8 | valid |
+| 0, 90, 180 | 1.2 | valid |
+| 0, 30, 60 | 9.1 | valid |
+| 0, 10, 20 | 80 | warning |
+| 0, 1, 180 | 81 | warning |
+| 0, 5, 10 | 322 | warning |
+| 0, 1, 2 | about 8000 | singular |
+
+Three distinct angles on a circle are never collinear, so only duplicate or nearly duplicate angles are singular. Identical readings at good angles are valid and mean zero shift.
+
+### Limits
+
+- The model is first order: it assumes the eccentricity is much smaller than the feature radius. After a large first correction, measure again.
+- `maxResidualUm` mixes form error with reading error. It is a deviation from the fitted circle, not peak-to-peak ovality.
+- Four points at 90° cannot see ovality whose axes lie at 45° to them.
+- With 4 points but only 3 distinct angles (0, 120, 240, 360), the residual shows only how well the repeated reading agrees.
+- With 3 points, form error goes unnoticed and ends up in the shift.
+
+### Display
+
+`formatMm` prints three decimals with an explicit sign: `+0.015`, `-0.015`. Anything that rounds to zero is `0.000`. Halves round away from zero, and non-finite values print `—`.

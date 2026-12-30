@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="sk" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101214" />
+    <meta
+      name="description"
+      content="Offline pomocník pre CNC dielňu: vycentrovanie dielu a ďalšie nástroje."
+    />
+    <title>CNC Helper</title>
+    <script>
+      // Set the saved theme before first paint. Key and format: src/app/theme.ts.
+      try {
+        if (localStorage.getItem('cnc-helper.theme.v1') === '"light"') {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch {
+        // Storage blocked: keep the dark default.
+      }
+    </script>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  </head>
+  <body>
+    <noscript>Aplikácia CNC Helper potrebuje zapnutý JavaScript.</noscript>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
