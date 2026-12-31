@@ -170,6 +170,11 @@ describe('shift readout and callout', () => {
     }
   });
 
+  it('labels the machine axes, zero angle and rotation direction', () => {
+    const html = dial(createDefaultState());
+    for (const label of ['+X', '+Y', 'C0°', 'CCW']) expect(html).toContain(`>${label}</text>`);
+  });
+
   it('rings only the active handle', () => {
     expect(dial(createDefaultState()).match(/ctr-handle-ring/g)).toHaveLength(1);
   });
@@ -181,5 +186,8 @@ describe('CenteringModule', () => {
     expect(html.match(/placeholder="0"/g)).toHaveLength(3);
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain('Podržte 2 s pre vymazanie');
+    for (const copy of ['Diera', 'Čap', 'Odchýlka (µm)', 'Posun vretena', 'Veľkosť', 'Smer', 'Vymazať']) {
+      expect(html).toContain(copy);
+    }
   });
 });
