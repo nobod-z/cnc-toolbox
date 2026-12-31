@@ -1,24 +1,15 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef } from 'react';
 import { defaultModule, modules } from '../modules/registry';
 import { ModuleMenu } from './ModuleMenu';
 import { useTheme } from './ThemeProvider';
 import { useHashRoute } from './useHashRoute';
-
-function BrandMark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="7.5" />
-      <path d="M12 1v22M1 12h22" />
-    </svg>
-  );
-}
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   return (
     <button
       type="button"
-      className="shell-button theme-toggle"
+      className="bar-button"
       aria-label={theme === 'dark' ? 'Svetlý režim' : 'Tmavý režim'}
       onClick={toggleTheme}
     >
@@ -34,53 +25,31 @@ export function App() {
   const route = useHashRoute();
   const active = modules.find((module) => module.id === route) ?? defaultModule;
   const ActiveModule = active.component;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
+  const closeMenu = () => menu.current?.hidePopover?.();
 
   useEffect(() => {
     document.title = `${active.name} – CNC Toolbox`;
     // Covers the back button, which changes the module without a menu click.
-    setMenuOpen(false);
+    closeMenu();
   }, [active]);
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !menuOpen) return;
-    setMenuOpen(false);
-    menuButton.current?.focus();
-  };
-
   return (
-    <div className="shell" onKeyDown={onKeyDown}>
-      <header className="topbar">
-        <button
-          ref={menuButton}
-          type="button"
-          className="shell-button menu-button"
-          aria-expanded={menuOpen}
-          aria-controls="module-menu"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
+    <div className="shell">
+      <header className="bar">
+        <button type="button" className="bar-button" aria-label="Menu" popoverTarget="module-menu">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
-          Menu
         </button>
-        <span className="brand">
-          <BrandMark />
-          CNC Toolbox
-        </span>
+        <span className="brand">CNC Toolbox</span>
+        <h1>{active.name}</h1>
         <ThemeToggle />
       </header>
 
-      <ModuleMenu
-        modules={modules}
-        activeId={active.id}
-        open={menuOpen}
-        onChoose={() => setMenuOpen(false)}
-      />
+      <ModuleMenu ref={menu} modules={modules} activeId={active.id} onChoose={closeMenu} />
 
-      <main className="content">
-        <h1>{active.name}</h1>
+      <main>
         {active.requiresAuth ? (
           <p className="notice">Tento modul vyžaduje prihlásenie, ktoré zatiaľ nie je dostupné.</p>
         ) : (

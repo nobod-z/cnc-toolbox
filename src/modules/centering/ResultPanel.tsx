@@ -7,6 +7,9 @@ import { StatusMessage, type Tone } from './StatusMessage';
 /** From this deviation the fit is flagged as a measuring error or an oval part. */
 export const RESIDUAL_LIMIT_UM = 20;
 
+/** A real minus is as wide as the plus, so the sign cannot be overlooked. */
+const displayMm = (value: number) => formatMm(value).replace('-', '−');
+
 interface Message {
   tone: Tone;
   text: string;
@@ -92,8 +95,8 @@ export function ResultPanel({ state, result }: ResultPanelProps) {
       : { key: 'ok', label: 'OK' };
 
   return (
-    <section className="ctr-panel ctr-result" aria-labelledby="ctr-result-title">
-      <div className="ctr-panel-head">
+    <section className="ctr-result" aria-labelledby="ctr-result-title">
+      <div className="ctr-result-head">
         <h2 id="ctr-result-title">Posun vretena</h2>
         <span className="ctr-state" data-state={status.key}>
           {status.label}
@@ -101,50 +104,52 @@ export function ResultPanel({ state, result }: ResultPanelProps) {
       </div>
 
       <dl className="ctr-readout">
-          <div>
-            <dt>X</dt>
-            <dd>
-              <span className="ctr-value">{result.ok ? formatMm(result.shiftXMm) : '—'}</span>
-              <span className="ctr-unit">mm</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Y</dt>
-            <dd>
-              <span className="ctr-value">{result.ok ? formatMm(result.shiftYMm) : '—'}</span>
-              <span className="ctr-unit">mm</span>
-            </dd>
-          </div>
-        </dl>
-
-      <dl className="ctr-meta">
         <div>
-          <dt>Veľkosť</dt>
-          <dd>{result.ok ? `${shift?.magnitude ?? '0.000'} mm` : '—'}</dd>
+          <dt>X</dt>
+          <dd>
+            <span className="ctr-value">{result.ok ? displayMm(result.shiftXMm) : '—'}</span>
+            <span className="ctr-unit">mm</span>
+          </dd>
         </div>
         <div>
-          <dt>Smer</dt>
-          <dd>{shift ? `${shift.angle}°` : '—'}</dd>
+          <dt>Y</dt>
+          <dd>
+            <span className="ctr-value">{result.ok ? displayMm(result.shiftYMm) : '—'}</span>
+            <span className="ctr-unit">mm</span>
+          </dd>
         </div>
       </dl>
 
-      {residual !== null && (
-        <p className="ctr-residual" data-noticeable={noticeable || undefined}>
-          Ovalita / max. chyba <strong>{residual.toFixed(1)} µm</strong>
-        </p>
-      )}
+      <div className="ctr-details">
+        <dl className="ctr-meta">
+          <div>
+            <dt>Veľkosť</dt>
+            <dd>{result.ok ? `${shift?.magnitude ?? '0.000'} mm` : '—'}</dd>
+          </div>
+          <div>
+            <dt>Smer</dt>
+            <dd>{shift ? `${shift.angle}°` : '—'}</dd>
+          </div>
+          {residual !== null && (
+            <div data-noticeable={noticeable || undefined}>
+              <dt>Ovalita / max. chyba</dt>
+              <dd>{residual.toFixed(1)} µm</dd>
+            </div>
+          )}
+        </dl>
 
-      <div className="ctr-messages" role="status">
-        {noticeable && (
-          <StatusMessage tone="warning">
-            Body nesedia na kružnicu. Skontrolujte merania a ovalitu dielu.
-          </StatusMessage>
-        )}
-        {messages.map((message) => (
-          <StatusMessage key={message.text} tone={message.tone}>
-            {message.text}
-          </StatusMessage>
-        ))}
+        <div className="ctr-messages" role="status">
+          {noticeable && (
+            <StatusMessage tone="warning">
+              Body nesedia na kružnicu. Skontrolujte merania a ovalitu dielu.
+            </StatusMessage>
+          )}
+          {messages.map((message) => (
+            <StatusMessage key={message.text} tone={message.tone}>
+              {message.text}
+            </StatusMessage>
+          ))}
+        </div>
       </div>
     </section>
   );

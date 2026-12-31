@@ -27,7 +27,7 @@ export function Segmented<T extends string | number | null>({
               checked={option.value === value}
               onChange={() => onChange(option.value)}
             />
-            <span>{option.label}</span>
+            <span className="ctr-option">{option.label}</span>
           </label>
         ))}
       </div>

@@ -35,15 +35,15 @@ function toDial(svg: SVGSVGElement, clientX: number, clientY: number) {
 }
 
 function ShiftVector({ result, shift }: { result: CenteringSuccess; shift: Shift | null }) {
-  if (!shift) return <circle className="ctr-shift-zero" r="7" />;
+  if (!shift) return <circle className="ctr-shift-zero" r="5" />;
   const length = Math.min(
     ARROW_MAX,
     Math.max(ARROW_MIN, result.shiftRadiusMm * ARROW_UNITS_PER_MM),
   );
   return (
     <g className="ctr-shift" transform={`rotate(${-result.shiftAngleDeg})`}>
-      <path className="ctr-shift-line" d={`M0 0H${length - 16}`} />
-      <path className="ctr-shift-head" d={`M${length} 0l-20 -10v20z`} />
+      <path className="ctr-shift-line" d={`M0 0H${length - 11}`} />
+      <path className="ctr-shift-head" d={`M${length} 0l-14 -6v12z`} />
     </g>
   );
 }
@@ -51,13 +51,12 @@ function ShiftVector({ result, shift }: { result: CenteringSuccess; shift: Shift
 /** Magnitude next to the center, opposite the arrow, so the two never overlap. */
 function ShiftLabel({ angleDeg, magnitude }: { angleDeg: number; magnitude: string }) {
   const text = `${magnitude} mm`;
-  const width = text.length * 9 + 12;
+  const width = text.length * 9;
   const t = (angleDeg * Math.PI) / 180;
   const distance = 16 + Math.abs(Math.cos(t)) * (width / 2) + Math.abs(Math.sin(t)) * 13;
   const { x, y } = polar(angleDeg + 180, distance);
   return (
     <g className="ctr-shift-label" transform={`translate(${x} ${y})`}>
-      <rect x={-width / 2} y="-13" width={width} height="26" rx="2" />
       <text className="ctr-shift-value">{text}</text>
     </g>
   );
@@ -191,8 +190,8 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
         );
       })}
       <path className="ctr-dial-line" d="M-146 0H146M0 146V-146" />
-      <path className="ctr-reticle" d="M-22 0H-6M6 0H22M0 -22V-6M0 6V22" />
-      <circle className="ctr-reticle" r="12" />
+      <path className="ctr-reticle" d="M-14 0H14M0 -14V14" />
+      <circle className="ctr-reticle" r="7" />
 
       <text className="ctr-dial-axis" x="162" y="-8">
         +X
@@ -209,7 +208,7 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
       />
       <path
         className="ctr-dial-ccw-head"
-        d="M0 -11L6 3H-6z"
+        d="M0 -8L4 2H-4z"
         transform={`translate(${arcEnd.x} ${arcEnd.y}) rotate(-40)`}
       />
       <text className="ctr-dial-note" x="112" y="-128">
@@ -229,8 +228,8 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
             transform={`translate(${x} ${y})`}
           >
             <circle className="ctr-handle-hit" r={HIT_RADIUS} />
-            {active && <circle className="ctr-handle-ring" r="24" />}
-            <circle className="ctr-handle-mark" r={active ? 19 : 15} />
+            {active && <circle className="ctr-handle-ring" r="21" />}
+            <circle className="ctr-handle-mark" r={active ? 16 : 14} />
             <text>{number}</text>
           </g>
         );

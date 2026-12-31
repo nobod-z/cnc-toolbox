@@ -5,6 +5,7 @@ import type { CenteringMode } from './math';
 import { Dial } from './Dial';
 import { HoldButton } from './HoldButton';
 import { Keypad } from './Keypad';
+import { Legend } from './Legend';
 import { PointList } from './PointList';
 import { ResultPanel } from './ResultPanel';
 import { Segmented } from './Segmented';
@@ -52,6 +53,10 @@ export function CenteringModule() {
   );
   const active = state.points[activeIndex]!;
 
+  /** On short screens the row being typed into may sit behind the docked keypad. */
+  const reveal = (id: string) =>
+    document.querySelector(`[data-reading="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+
   const selectNext = () => {
     const next = state.points[(activeIndex + 1) % state.points.length]!;
     setActiveId(next.id);
@@ -61,108 +66,81 @@ export function CenteringModule() {
         .querySelector<HTMLInputElement>(`[data-reading="${next.id}"]`)
         ?.focus({ preventScroll: true });
     }
+    reveal(next.id);
   };
 
   return (
     <div className="ctr">
-      <div className="ctr-column">
+      <div className="ctr-side">
         <ResultPanel state={state} result={result} />
         {saveFailed && (
-          <div role="alert">
+          <div className="ctr-alert" role="alert">
             <StatusMessage tone="warning">
               Merania sa nepodarilo uložiť. Po zatvorení aplikácie sa stratia.
             </StatusMessage>
           </div>
         )}
-        <section className="ctr-panel" aria-labelledby="ctr-dial-title">
-        <h2 id="ctr-dial-title">Rozloženie bodov</h2>
-        <div className="ctr-presets" role="group" aria-label="Rýchle rozloženie, vymaže odchýlky">
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              className="ctr-button"
-              aria-pressed={matchesPreset(state.points, preset)}
-              onClick={() => dispatch({ type: 'applyPreset', angles: preset.angles })}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-        <Dial
-          points={state.points}
-          activeId={active.id}
-          snap={state.snap}
-          result={result.ok ? result : null}
-          onSelect={setActiveId}
-          onDrag={(id, angleDeg) => dispatch({ type: 'dragAngle', id, angleDeg })}
-        />
-        <Segmented
-          label="Krok pri ťahaní"
-          options={SNAPS}
-          value={state.snap}
-          onChange={(snap) => dispatch({ type: 'setSnap', snap })}
-        />
-        </section>
-      </div>
-
-      <div className="ctr-column">
-        <PointList
-          state={state}
-          activeId={active.id}
-          onActivate={setActiveId}
-          dispatch={dispatch}
-        >
+        <PointList state={state} activeId={active.id} onActivate={setActiveId} dispatch={dispatch}>
           <Segmented
             label="Meraný prvok"
             options={MODES}
             value={state.mode}
             onChange={(mode) => dispatch({ type: 'setMode', mode })}
           />
+          <div className="ctr-presets" role="group" aria-label="Rýchle rozloženie, vymaže odchýlky">
+            {PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                className="ctr-option"
+                aria-pressed={matchesPreset(state.points, preset)}
+                onClick={() => dispatch({ type: 'applyPreset', angles: preset.angles })}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
         </PointList>
         <Keypad
           point={active}
           number={activeIndex + 1}
           onNext={selectNext}
+          onEdit={() => reveal(active.id)}
           dispatch={dispatch}
         />
-        <HoldButton
-          label="Vymazať"
-          hint="Podržte 2 s pre vymazanie"
-          doneMessage="Merania sú vymazané"
-          disabled={isDefaultState(state)}
-          onConfirm={() => dispatch({ type: 'clear' })}
-        />
-        <details className="ctr-panel ctr-legend">
-          <summary>Legenda</summary>
-          <ul>
-            <li>
-              <strong>Jednotky:</strong> odchýlky sa zadávajú v µm, posun je v mm. 1 µm = 0,001 mm.
-            </li>
-            <li>
-              <strong>Znamienko:</strong> + znamená viac stlačený dotyk odchýlkomera.
-            </li>
-            <li>
-              <strong>Orientácia:</strong> pohľad zhora, +X vpravo, +Y hore. C0° leží na +X, uhly
-              rastú proti smeru hodinových ručičiek (CCW).
-            </li>
-            <li>
-              <strong>Posun:</strong> o koľko posunúť vreteno z aktuálnej polohy do stredu prvku.
-              Šípka ukazuje smer, jej dĺžka je orientačná.
-            </li>
-            <li>
-              <strong>Diera:</strong> vreteno sa posúva od miesta s väčšou odchýlkou.
-            </li>
-            <li>
-              <strong>Čap:</strong> vreteno sa posúva k miestu s väčšou odchýlkou.
-            </li>
-            <li>
-              <strong>Ovalita / max. chyba:</strong> najväčšia odchýlka bodu od vypočítanej kružnice,
-              dostupná od 4 bodov.
-            </li>
-          </ul>
-        </details>
       </div>
+
+      <section className="ctr-stage" aria-labelledby="ctr-dial-title">
+        <h2 id="ctr-dial-title" className="ctr-hidden">
+          Rozloženie bodov
+        </h2>
+        <div className="ctr-dial-box">
+          <Dial
+            points={state.points}
+            activeId={active.id}
+            snap={state.snap}
+            result={result.ok ? result : null}
+            onSelect={setActiveId}
+            onDrag={(id, angleDeg) => dispatch({ type: 'dragAngle', id, angleDeg })}
+          />
+        </div>
+        <div className="ctr-tools">
+          <Segmented
+            label="Krok pri ťahaní"
+            options={SNAPS}
+            value={state.snap}
+            onChange={(snap) => dispatch({ type: 'setSnap', snap })}
+          />
+          <Legend />
+          <HoldButton
+            label="Vymazať"
+            hint="Podržte 2 s pre vymazanie"
+            doneMessage="Merania sú vymazané"
+            disabled={isDefaultState(state)}
+            onConfirm={() => dispatch({ type: 'clear' })}
+          />
+        </div>
+      </section>
     </div>
   );
 }

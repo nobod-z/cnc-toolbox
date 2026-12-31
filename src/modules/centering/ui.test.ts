@@ -50,8 +50,8 @@ const cross: [number, string][] = [
 
 describe('ResultPanel', () => {
   it('shows signed millimeters and flips them between hole and boss', () => {
-    expect(panel(stateOf('hole', ...cross))).toContain('X -0.015 mm Y +0.008 mm');
-    expect(panel(stateOf('boss', ...cross))).toContain('X +0.015 mm Y -0.008 mm');
+    expect(panel(stateOf('hole', ...cross))).toContain('X −0.015 mm Y +0.008 mm');
+    expect(panel(stateOf('boss', ...cross))).toContain('X +0.015 mm Y −0.008 mm');
   });
 
   it('accepts a decimal comma', () => {

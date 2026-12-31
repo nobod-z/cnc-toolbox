@@ -5,7 +5,7 @@ export const THEME_KEY = 'cnc-helper.theme.v1';
 export const DEFAULT_THEME: Theme = 'dark';
 
 /** Browser chrome color per theme; matches --bg in app.css. */
-const CHROME_COLOR: Record<Theme, string> = { dark: '#131314', light: '#f2f2f3' };
+const CHROME_COLOR: Record<Theme, string> = { dark: '#0b0c0e', light: '#f6f7f8' };
 
 export function parseTheme(value: unknown): Theme | undefined {
   return value === 'dark' || value === 'light' ? value : undefined;

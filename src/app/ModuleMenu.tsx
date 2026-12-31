@@ -1,16 +1,16 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { groupModules, SEARCH_FROM } from '../modules/menu';
 import type { ModuleDefinition } from '../modules/registry';
 
 interface ModuleMenuProps {
+  ref: Ref<HTMLElement>;
   modules: readonly ModuleDefinition[];
   activeId: string;
-  /** Whether the phone menu is open; the sidebar is always visible. */
-  open: boolean;
   onChoose: () => void;
 }
 
-export function ModuleMenu({ modules, activeId, open, onChoose }: ModuleMenuProps) {
+/** Native popover: the browser handles Escape, outside clicks and focus return. */
+export function ModuleMenu({ ref, modules, activeId, onChoose }: ModuleMenuProps) {
   const [query, setQuery] = useState('');
   const groups = groupModules(modules, query);
   // One heading over the whole list says nothing.
@@ -21,7 +21,7 @@ export function ModuleMenu({ modules, activeId, open, onChoose }: ModuleMenuProp
   };
 
   return (
-    <nav id="module-menu" className="module-nav" aria-label="Moduly" data-open={open || undefined}>
+    <nav ref={ref} id="module-menu" className="menu" popover="auto" aria-label="Moduly">
       {modules.length >= SEARCH_FROM && (
         <input
           type="search"
@@ -33,7 +33,7 @@ export function ModuleMenu({ modules, activeId, open, onChoose }: ModuleMenuProp
       )}
       {groups.map((group) => (
         <div key={group.name}>
-          {headings && <p className="module-group">{group.name}</p>}
+          {headings && <p className="menu-group">{group.name}</p>}
           <ul aria-label={group.name}>
             {group.entries.map((module) => (
               <li key={module.id}>
@@ -42,7 +42,8 @@ export function ModuleMenu({ modules, activeId, open, onChoose }: ModuleMenuProp
                   aria-current={module.id === activeId ? 'page' : undefined}
                   onClick={choose}
                 >
-                  {module.name}
+                  <strong>{module.name}</strong>
+                  <span>{module.shortDescription}</span>
                 </a>
               </li>
             ))}

@@ -15,7 +15,7 @@ interface PointListProps {
   activeId: string | null;
   onActivate: (id: string) => void;
   dispatch: Dispatch<CenteringAction>;
-  /** The hole or boss switch, shown above the table it applies to. */
+  /** Mode and presets, shown above the table they apply to. */
   children: ReactNode;
 }
 
@@ -33,11 +33,11 @@ export function PointList({ state, activeId, onActivate, dispatch, children }: P
   }, [points.length]);
 
   return (
-    <section className="ctr-panel" aria-labelledby="ctr-points-title">
-      <div className="ctr-panel-head">
-        <h2 id="ctr-points-title">Merané body</h2>
-        {children}
-      </div>
+    <section className="ctr-points-area" aria-labelledby="ctr-points-title">
+      <h2 id="ctr-points-title" className="ctr-hidden">
+        Merané body
+      </h2>
+      <div className="ctr-setup">{children}</div>
       <table className="ctr-points">
         <thead>
           <tr>
@@ -58,7 +58,7 @@ export function PointList({ state, activeId, onActivate, dispatch, children }: P
                 <th scope="row">
                   <button
                     type="button"
-                    className="ctr-button ctr-point-number"
+                    className="ctr-point-number"
                     aria-label={`Vybrať bod ${number}`}
                     aria-pressed={active}
                     onClick={() => onActivate(point.id)}
@@ -105,7 +105,7 @@ export function PointList({ state, activeId, onActivate, dispatch, children }: P
                 <td>
                   <button
                     type="button"
-                    className="ctr-button ctr-icon-button"
+                    className="ctr-remove"
                     aria-label={`Odstrániť bod ${number}`}
                     disabled={points.length <= MIN_POINTS}
                     onClick={() => dispatch({ type: 'removePoint', id: point.id })}
@@ -123,7 +123,7 @@ export function PointList({ state, activeId, onActivate, dispatch, children }: P
       <button
         ref={addButton}
         type="button"
-        className="ctr-button"
+        className="ctr-button ctr-add"
         disabled={points.length >= MAX_POINTS}
         onClick={() => dispatch({ type: 'addPoint' })}
       >

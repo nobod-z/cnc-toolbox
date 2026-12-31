@@ -12,53 +12,38 @@ interface KeypadProps {
   point: PointInput;
   number: number;
   onNext: () => void;
+  /** Called when a key other than "next" is pressed. */
+  onEdit: () => void;
   dispatch: Dispatch<CenteringAction>;
 }
 
-/** Types into the reading of one point. */
-export function Keypad({ point, number, onNext, dispatch }: KeypadProps) {
-  const setReading = (text: string) => dispatch({ type: 'setReading', id: point.id, text });
+/** Types into the reading of one point. Laid out like the pad on a machine control. */
+export function Keypad({ point, number, onNext, onEdit, dispatch }: KeypadProps) {
+  const edit = (action: CenteringAction) => {
+    dispatch(action);
+    onEdit();
+  };
+  const setReading = (text: string) => edit({ type: 'setReading', id: point.id, text });
   const turn = (step: number) =>
-    dispatch({ type: 'dragAngle', id: point.id, angleDeg: normalizeAngle(point.angleDeg + step) });
+    edit({ type: 'dragAngle', id: point.id, angleDeg: normalizeAngle(point.angleDeg + step) });
 
   return (
-    <section className="ctr-panel ctr-keypad" aria-labelledby="ctr-keypad-title">
-      <div className="ctr-panel-head">
-        <h2 id="ctr-keypad-title">Bod {number}</h2>
-        <div className="ctr-steps">
-          <button
-            type="button"
-            className="ctr-button"
-            aria-label={`Zmenšiť uhol o ${ANGLE_STEP} stupňov`}
-            onMouseDown={keepFocus}
-            onClick={() => turn(-ANGLE_STEP)}
-          >
-            −{ANGLE_STEP}°
-          </button>
-          <button
-            type="button"
-            className="ctr-button"
-            aria-label={`Zväčšiť uhol o ${ANGLE_STEP} stupňov`}
-            onMouseDown={keepFocus}
-            onClick={() => turn(ANGLE_STEP)}
-          >
-            +{ANGLE_STEP}°
-          </button>
-        </div>
-      </div>
-      <div className="ctr-keys">
+    <section className="ctr-keypad" aria-labelledby="ctr-keypad-title">
+      <h2 id="ctr-keypad-title" className="ctr-hidden">
+        Klávesnica, bod {number}
+      </h2>
+      <div className="ctr-keys" onMouseDown={keepFocus}>
         {KEYS.map((key) => (
           <button
             key={key}
             type="button"
-            className="ctr-button ctr-key"
+            className="ctr-key"
             aria-label={
               key === '±' ? 'Zmeniť znamienko' : key === '.' ? 'Desatinná bodka' : undefined
             }
-            onMouseDown={keepFocus}
             onClick={() =>
               key === '±'
-                ? dispatch({ type: 'toggleSign', id: point.id })
+                ? edit({ type: 'toggleSign', id: point.id })
                 : setReading(appendKey(point.reading, key))
             }
           >
@@ -66,16 +51,34 @@ export function Keypad({ point, number, onNext, dispatch }: KeypadProps) {
           </button>
         ))}
       </div>
-      <div className="ctr-keys ctr-keys-wide">
+      <div className="ctr-actions" onMouseDown={keepFocus}>
         <button
           type="button"
-          className="ctr-button"
-          onMouseDown={keepFocus}
+          className="ctr-key"
+          aria-label="Zmazať znak"
           onClick={() => setReading(eraseKey(point.reading))}
         >
-          Zmazať znak
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5h12v14H9l-6-7zM12 9l6 6M18 9l-6 6" />
+          </svg>
         </button>
-        <button type="button" className="ctr-button ctr-next" onMouseDown={keepFocus} onClick={onNext}>
+        <button
+          type="button"
+          className="ctr-key"
+          aria-label={`Zmenšiť uhol o ${ANGLE_STEP} stupňov`}
+          onClick={() => turn(-ANGLE_STEP)}
+        >
+          −{ANGLE_STEP}°
+        </button>
+        <button
+          type="button"
+          className="ctr-key"
+          aria-label={`Zväčšiť uhol o ${ANGLE_STEP} stupňov`}
+          onClick={() => turn(ANGLE_STEP)}
+        >
+          +{ANGLE_STEP}°
+        </button>
+        <button type="button" className="ctr-key ctr-next" onClick={onNext}>
           Ďalší bod
         </button>
       </div>

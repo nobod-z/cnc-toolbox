@@ -3,7 +3,8 @@
 /** Also the maxLength of the text inputs. */
 export const MAX_INPUT_LENGTH = 12;
 
-export const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '±', '0', '.'] as const;
+/** Rows of three with 7-8-9 on top, as on machine controls and calculators. */
+export const KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '±', '0', '.'] as const;
 
 /** Appends a digit or a decimal point; returns the text unchanged if it cannot. */
 export function appendKey(text: string, key: string): string {

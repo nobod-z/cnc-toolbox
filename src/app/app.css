@@ -1,49 +1,44 @@
-/* Design rules: docs/ui.md */
+/*
+ * Console design. One dark surface divided by hairlines, no cards.
+ * The interface itself has no color: blue means "move the spindle here",
+ * yellow and red mean something needs attention.
+ */
 
 :root {
   color-scheme: dark;
-  --bg: #131314;
-  --side: #181819;
-  --surface: #1c1c1e;
-  --inset: #242426;
-  --text: #f5f5f6;
-  --text-muted: #a1a1a6;
-  --line: #74747b;
-  --line-soft: #333336;
-  /* Selection, focus and the shift vector. Nothing else. */
-  --accent: #ff8a50;
-  --on-accent: #161210;
-  /* Status colors, always paired with an icon or text. */
-  --warning: #ffe066;
+  --bg: #0b0c0e;
+  /* Pressable and selected surfaces. */
+  --raised: #17191c;
+  --raised-hover: #212429;
+  --text: #eceef0;
+  --text-muted: #949ba3;
+  --line: #666e76;
+  --line-soft: #23262a;
+  /* Engineer's blue: the shift vector and keyboard focus. Nothing else. */
+  --accent: #6ea8ff;
+  --warning: #f2d565;
   --danger: #ff8a80;
+  --bar: 56px;
   --touch: 48px;
-  --radius-card: 14px;
-  --radius-control: 12px;
-  --radius-tag: 8px;
-  /* The only spacing values used for padding, gaps and rhythm. */
+  --radius: 4px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.5rem;
-  --space-6: 2rem;
-  --font-ui: 'DM Sans Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
-  /* DM Sans has no tabular figures, so changing numbers use the system font. */
-  --font-num: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: 'Archivo Variable', system-ui, 'Segoe UI', sans-serif;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f2f2f3;
-  --side: #ffffff;
-  --surface: #ffffff;
-  --inset: #ececee;
-  --text: #141416;
-  --text-muted: #56565c;
-  --line: #77777e;
-  --line-soft: #dcdce0;
-  --accent: #b8470f;
-  --on-accent: #ffffff;
+  --bg: #f6f7f8;
+  --raised: #e6e9ec;
+  --raised-hover: #d9dde1;
+  --text: #111315;
+  --text-muted: #51585f;
+  --line: #747c84;
+  --line-soft: #d3d7db;
+  --accent: #0b57c9;
   --warning: #6b5600;
   --danger: #b00030;
 }
@@ -58,13 +53,19 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 1rem/1.5 var(--font-ui);
+  font: 1rem/1.4 var(--font-ui);
 }
 
 h1,
 h2,
-p {
+p,
+ul {
   margin: 0;
+}
+
+button {
+  color: inherit;
+  font: inherit;
 }
 
 :focus-visible {
@@ -72,166 +73,137 @@ p {
   outline-offset: 2px;
 }
 
-.shell {
+.bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: calc(var(--bar) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--space-1) 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg);
+}
+
+.bar-button {
   display: grid;
-  grid-template: 'top' auto 'nav' auto 'main' 1fr / minmax(0, 1fr);
-  min-height: 100dvh;
-}
-
-.topbar {
-  grid-area: top;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-3) var(--space-2);
-  background: var(--side);
-}
-
-.brand {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.brand-mark,
-.shell-button svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.bar-button:hover {
+  color: var(--text);
+}
+
+.bar-button svg {
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.5;
 }
 
-.theme-toggle .filled {
+.bar-button .filled {
   fill: currentColor;
   stroke: none;
 }
 
-.shell-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-width: var(--touch);
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--inset);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+h1 {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  padding-left: var(--space-2);
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.theme-toggle {
-  background: transparent;
-}
-
-.module-nav {
-  grid-area: nav;
+/* The bar has no room for it on phones; the tab and the icon carry the name. */
+.brand {
   display: none;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-3);
-  background: var(--side);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-right: 1px solid var(--line-soft);
+  color: var(--text-muted);
 }
 
-.module-nav[data-open] {
-  display: grid;
+.menu {
+  inset: calc(var(--bar) + env(safe-area-inset-top)) auto auto 0;
+  width: min(100vw, 22rem);
+  max-height: calc(100dvh - var(--bar));
+  margin: 0;
+  padding: var(--space-2);
+  border: solid var(--line-soft);
+  border-width: 0 1px 1px 0;
+  background: var(--bg);
+  color: inherit;
 }
 
-.module-nav input {
+.menu input {
   width: 100%;
   min-height: var(--touch);
+  margin-bottom: var(--space-2);
   padding: 0 var(--space-3);
   border: 1px solid var(--line);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius);
   background: transparent;
   color: inherit;
   font: inherit;
 }
 
-.module-group {
-  padding: 0 var(--space-3) var(--space-1);
+.menu-group {
+  padding: var(--space-2) var(--space-3) var(--space-1);
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
 
-.module-nav ul {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
+.menu ul {
   padding: 0;
   list-style: none;
 }
 
-.module-nav a {
-  display: flex;
-  align-items: center;
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-control);
+.menu a {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius);
   color: inherit;
   text-decoration: none;
 }
 
-.module-nav a:hover,
-.module-nav a[aria-current='page'] {
-  background: var(--inset);
+.menu a:hover,
+.menu a[aria-current='page'] {
+  background: var(--raised);
 }
 
-.module-nav a[aria-current='page'] {
-  box-shadow: inset 3px 0 0 var(--accent);
+.menu a strong {
   font-weight: 600;
 }
 
-.content {
-  grid-area: main;
-  width: 100%;
-  max-width: 72rem;
-  min-width: 0;
-  padding: var(--space-4) var(--space-3) max(var(--space-5), env(safe-area-inset-bottom));
-}
-
-h1 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-h2 {
-  font-size: 1rem;
-  font-weight: 600;
+.menu a span {
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 .notice {
   max-width: 60ch;
-  margin-top: var(--space-4);
   padding: var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--surface);
 }
 
-@media (min-width: 800px) {
-  .shell {
-    grid-template: 'top main' auto 'nav main' 1fr / 220px minmax(0, 1fr);
+@media (min-width: 900px) {
+  .brand {
+    display: block;
   }
 
-  .menu-button {
-    display: none;
-  }
-
-  .module-nav {
-    display: grid;
-  }
-
-  .content {
-    padding: var(--space-5);
+  h1 {
+    padding-left: var(--space-3);
   }
 }

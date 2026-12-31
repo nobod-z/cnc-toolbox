@@ -51,8 +51,8 @@ export default defineConfig(({ mode }) => ({
         // Relative to the manifest URL, so these and the icons follow the base path.
         start_url: './',
         scope: './',
-        theme_color: '#131314',
-        background_color: '#131314',
+        theme_color: '#0b0c0e',
+        background_color: '#0b0c0e',
         categories: ['utilities', 'productivity'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
