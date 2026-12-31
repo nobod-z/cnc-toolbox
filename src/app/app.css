@@ -1,6 +1,6 @@
 /*
  * Console design. One dark surface divided by hairlines, no cards.
- * The interface itself has no color: blue means "move the spindle here",
+ * The interface itself has no color: blue only draws the shift vector,
  * yellow and red mean something needs attention.
  */
 
@@ -11,10 +11,10 @@
   --raised: #17191c;
   --raised-hover: #212429;
   --text: #eceef0;
-  --text-muted: #949ba3;
-  --line: #666e76;
+  --text-muted: #adb4bb;
+  --line: #7b838b;
   --line-soft: #23262a;
-  /* Engineer's blue: the shift vector and keyboard focus. Nothing else. */
+  /* Engineer's blue: the shift vector. Nothing else. */
   --accent: #6ea8ff;
   --warning: #f2d565;
   --danger: #ff8a80;
@@ -35,8 +35,8 @@
   --raised: #e6e9ec;
   --raised-hover: #d9dde1;
   --text: #111315;
-  --text-muted: #51585f;
-  --line: #747c84;
+  --text-muted: #3e444a;
+  --line: #646b73;
   --line-soft: #d3d7db;
   --accent: #0b57c9;
   --warning: #6b5600;
@@ -69,7 +69,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--text);
   outline-offset: 2px;
 }
 

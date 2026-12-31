@@ -1,5 +1,6 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { snapAngle } from './input';
+import { ARROW_MAX, ARROW_MIN, MARKER_RING, placeLabel } from './label';
 import type { CenteringSuccess } from './math';
 import { describeShift, type Shift } from './shift';
 import type { PointInput, Snap } from './state';
@@ -9,14 +10,15 @@ import type { PointInput, Snap } from './state';
 const VIEW = 180;
 /** Less space below: no label there, only room for a handle and its hit area. */
 const VIEW_BELOW = 152;
-const RADIUS = 120;
+const RADIUS = MARKER_RING;
 /** At 320px screens one unit is about 0.73px, so this still gives a 44px target. */
 const HIT_RADIUS = 31;
 /** Pointer travel in CSS pixels before a press counts as a drag. */
 const DRAG_THRESHOLD_PX = 4;
-const ARROW_MIN = 46;
-const ARROW_MAX = 88;
 const ARROW_UNITS_PER_MM = 1000;
+/** Label size at the largest font the CSS uses. */
+const LABEL_CHAR_WIDTH = 7.8;
+const LABEL_HEIGHT = 16;
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 
@@ -34,12 +36,12 @@ function toDial(svg: SVGSVGElement, clientX: number, clientY: number) {
   return { x: point.x, y: -point.y };
 }
 
+const arrowLength = (result: CenteringSuccess) =>
+  Math.min(ARROW_MAX, Math.max(ARROW_MIN, result.shiftRadiusMm * ARROW_UNITS_PER_MM));
+
 function ShiftVector({ result, shift }: { result: CenteringSuccess; shift: Shift | null }) {
   if (!shift) return <circle className="ctr-shift-zero" r="5" />;
-  const length = Math.min(
-    ARROW_MAX,
-    Math.max(ARROW_MIN, result.shiftRadiusMm * ARROW_UNITS_PER_MM),
-  );
+  const length = arrowLength(result);
   return (
     <g className="ctr-shift" transform={`rotate(${-result.shiftAngleDeg})`}>
       <path className="ctr-shift-line" d={`M0 0H${length - 11}`} />
@@ -48,15 +50,26 @@ function ShiftVector({ result, shift }: { result: CenteringSuccess; shift: Shift
   );
 }
 
-/** Magnitude next to the center, opposite the arrow, so the two never overlap. */
-function ShiftLabel({ angleDeg, magnitude }: { angleDeg: number; magnitude: string }) {
+/** Magnitude beside the arrow tip, kept clear of the markers. */
+function ShiftLabel({
+  result,
+  magnitude,
+  points,
+}: {
+  result: CenteringSuccess;
+  magnitude: string;
+  points: readonly PointInput[];
+}) {
   const text = `${magnitude} mm`;
-  const width = text.length * 9;
-  const t = (angleDeg * Math.PI) / 180;
-  const distance = 16 + Math.abs(Math.cos(t)) * (width / 2) + Math.abs(Math.sin(t)) * 13;
-  const { x, y } = polar(angleDeg + 180, distance);
+  const { x, y } = placeLabel(
+    result.shiftAngleDeg,
+    arrowLength(result),
+    text.length * LABEL_CHAR_WIDTH,
+    LABEL_HEIGHT,
+    points.map((point) => point.angleDeg),
+  );
   return (
-    <g className="ctr-shift-label" transform={`translate(${x} ${y})`}>
+    <g className="ctr-shift-label" transform={`translate(${x} ${-y})`}>
       <text className="ctr-shift-value">{text}</text>
     </g>
   );
@@ -208,7 +221,7 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
       />
       <path
         className="ctr-dial-ccw-head"
-        d="M0 -8L4 2H-4z"
+        d="M0 -5L2.5 1.5H-2.5z"
         transform={`translate(${arcEnd.x} ${arcEnd.y}) rotate(-40)`}
       />
       <text className="ctr-dial-note" x="112" y="-128">
@@ -234,7 +247,9 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
           </g>
         );
       })}
-      {result && shift && <ShiftLabel angleDeg={result.shiftAngleDeg} magnitude={shift.magnitude} />}
+      {result && shift && (
+        <ShiftLabel result={result} magnitude={shift.magnitude} points={points} />
+      )}
     </svg>
   );
 }

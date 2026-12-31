@@ -26,8 +26,12 @@ export function Legend() {
           <dd>Vreteno sa posúva od miesta s väčšou odchýlkou.</dd>
           <dt>Čap</dt>
           <dd>Vreteno sa posúva k miestu s väčšou odchýlkou.</dd>
-          <dt>Ovalita / max. chyba</dt>
-          <dd>Najväčšia odchýlka bodu od vypočítanej kružnice, dostupná od 4 bodov.</dd>
+          <dt>Chyba preloženia</dt>
+          <dd>
+            Najväčšia odchýlka bodu od vypočítanej kružnice, dostupná od 4 bodov. Spôsobí ju zlé
+            meranie alebo ovalita. Od 5 bodov tabuľka ukazuje chybu každého bodu; označený bod je
+            upozornenie, nie dôkaz.
+          </dd>
         </dl>
         <button
           type="button"

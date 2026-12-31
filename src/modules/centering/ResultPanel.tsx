@@ -1,14 +1,49 @@
+import { assessFit } from './fit';
 import { isUnfinished, parseNumber } from './input';
 import { formatMm, type CenteringResult } from './math';
 import { describeShift } from './shift';
 import { findDuplicateAngles, type CenteringState, type PointInput } from './state';
 import { StatusMessage, type Tone } from './StatusMessage';
 
-/** From this deviation the fit is flagged as a measuring error or an oval part. */
-export const RESIDUAL_LIMIT_UM = 20;
-
 /** A real minus is as wide as the plus, so the sign cannot be overlooked. */
 const displayMm = (value: number) => formatMm(value).replace('-', '−');
+
+/** Dots and dashes instead of one bar, which would read as a minus sign. */
+export function NoValue() {
+  return (
+    <>
+      <span className="ctr-none" aria-hidden="true">
+        –.–––
+      </span>
+      <span className="ctr-hidden">bez hodnoty</span>
+    </>
+  );
+}
+
+/** Seven characters and more need a smaller size to stay on one line. */
+function Coordinate({ value }: { value: number | null }) {
+  const text = value === null ? null : displayMm(value);
+  return (
+    <span className="ctr-value" data-long={(text && text.length > 6) || undefined}>
+      {text ?? <NoValue />}
+    </span>
+  );
+}
+
+/** Both coordinates in one line, for when the full result is scrolled away. */
+export function CompactResult({ result }: { result: CenteringResult }) {
+  return (
+    <div className="ctr-compact" aria-hidden="true">
+      <span>
+        X <Coordinate value={result.ok ? result.shiftXMm : null} />
+      </span>
+      <span>
+        Y <Coordinate value={result.ok ? result.shiftYMm : null} />
+      </span>
+      <span className="ctr-unit">mm</span>
+    </div>
+  );
+}
 
 interface Message {
   tone: Tone;
@@ -82,17 +117,16 @@ interface ResultPanelProps {
 
 export function ResultPanel({ state, result }: ResultPanelProps) {
   const messages = describe(state, result);
-  // Rounded as displayed, so the flag always agrees with the printed value.
-  const residual =
-    result.ok && result.maxResidualUm !== null ? Math.round(result.maxResidualUm * 10) / 10 : null;
-  const noticeable = residual !== null && residual >= RESIDUAL_LIMIT_UM;
+  const fit = result.ok ? assessFit(result) : null;
+  const noticeable = fit?.noticeable ?? false;
+  const worst = state.points.findIndex((point) => point.id === fit?.worstId) + 1;
   const shift = result.ok ? describeShift(result) : null;
   const doubtful = noticeable || messages.some((message) => message.tone === 'warning');
   const status = !result.ok
     ? { key: 'none', label: 'Bez výsledku' }
     : doubtful
       ? { key: 'check', label: 'Overiť' }
-      : { key: 'ok', label: 'OK' };
+      : { key: 'ok', label: 'Vypočítané' };
 
   return (
     <section className="ctr-result" aria-labelledby="ctr-result-title">
@@ -107,14 +141,14 @@ export function ResultPanel({ state, result }: ResultPanelProps) {
         <div>
           <dt>X</dt>
           <dd>
-            <span className="ctr-value">{result.ok ? displayMm(result.shiftXMm) : '—'}</span>
+            <Coordinate value={result.ok ? result.shiftXMm : null} />
             <span className="ctr-unit">mm</span>
           </dd>
         </div>
         <div>
           <dt>Y</dt>
           <dd>
-            <span className="ctr-value">{result.ok ? displayMm(result.shiftYMm) : '—'}</span>
+            <Coordinate value={result.ok ? result.shiftYMm : null} />
             <span className="ctr-unit">mm</span>
           </dd>
         </div>
@@ -124,16 +158,16 @@ export function ResultPanel({ state, result }: ResultPanelProps) {
         <dl className="ctr-meta">
           <div>
             <dt>Veľkosť</dt>
-            <dd>{result.ok ? `${shift?.magnitude ?? '0.000'} mm` : '—'}</dd>
+            <dd>{result.ok ? `${shift?.magnitude ?? '0.000'} mm` : <NoValue />}</dd>
           </div>
           <div>
             <dt>Smer</dt>
-            <dd>{shift ? `${shift.angle}°` : '—'}</dd>
+            <dd>{shift ? `${shift.angle}°` : <NoValue />}</dd>
           </div>
-          {residual !== null && (
+          {fit && (
             <div data-noticeable={noticeable || undefined}>
-              <dt>Ovalita / max. chyba</dt>
-              <dd>{residual.toFixed(1)} µm</dd>
+              <dt>Chyba preloženia</dt>
+              <dd>{fit.maxUm.toFixed(1)} µm</dd>
             </div>
           )}
         </dl>
@@ -141,7 +175,9 @@ export function ResultPanel({ state, result }: ResultPanelProps) {
         <div className="ctr-messages" role="status">
           {noticeable && (
             <StatusMessage tone="warning">
-              Body nesedia na kružnicu. Skontrolujte merania a ovalitu dielu.
+              {worst > 0
+                ? `Skontrolujte bod ${worst}. Body nesedia na kružnicu.`
+                : 'Body nesedia na kružnicu. Skontrolujte merania a ovalitu dielu.'}
             </StatusMessage>
           )}
           {messages.map((message) => (

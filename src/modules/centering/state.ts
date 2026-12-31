@@ -52,11 +52,31 @@ export function createDefaultState(): CenteringState {
   return { points: pointsAt([0, 120, 240]), mode: 'hole', snap: 15 };
 }
 
-export function matchesPreset(points: readonly PointInput[], preset: Preset): boolean {
-  return (
-    points.length === preset.angles.length &&
-    points.every((point, i) => point.angleDeg === preset.angles[i])
+/** Angles are kept to a thousandth of a degree, so sums of gaps may drift by a few of them. */
+const SPACING_TOLERANCE_DEG = 0.005;
+
+/** Gaps between neighboring angles all the way around, starting at the smallest angle. */
+function gapsOf(angles: readonly number[]): number[] {
+  const sorted = [...angles].sort((a, b) => a - b);
+  return sorted.map((angle, i) => (sorted[i + 1] ?? sorted[0]! + 360) - angle);
+}
+
+/** Compares spacing only: a layout turned as a whole is still the same preset. */
+export function matchesSpacing(angles: readonly number[], preset: readonly number[]): boolean {
+  if (angles.length !== preset.length) return false;
+  const gaps = gapsOf(angles);
+  const wanted = gapsOf(preset);
+  return wanted.some((_, turn) =>
+    gaps.every(
+      (gap, i) => Math.abs(gap - wanted[(i + turn) % wanted.length]!) < SPACING_TOLERANCE_DEG,
+    ),
   );
+}
+
+/** The preset the points form in any rotation, or null for a custom layout. */
+export function findPreset(points: readonly PointInput[]): Preset | null {
+  const angles = points.map((point) => point.angleDeg);
+  return PRESETS.find((preset) => matchesSpacing(angles, preset.angles)) ?? null;
 }
 
 export function isDefaultState(state: CenteringState): boolean {
@@ -159,6 +179,15 @@ export function centeringReducer(state: CenteringState, action: CenteringAction)
       if (state.points.length <= MIN_POINTS) return state;
       return { ...state, points: state.points.filter((point) => point.id !== action.id) };
     case 'applyPreset':
+      // Already selected, perhaps turned: a stray tap must not cost the readings.
+      if (
+        matchesSpacing(
+          state.points.map((point) => point.angleDeg),
+          action.angles,
+        )
+      ) {
+        return state;
+      }
       // Old readings belong to the old angles, so they never survive a preset.
       return { ...state, points: pointsAt(action.angles) };
     case 'setMode':

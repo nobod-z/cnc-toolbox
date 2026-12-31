@@ -4,6 +4,7 @@ import {
   centeringReducer,
   createDefaultState,
   findDuplicateAngles,
+  findPreset,
   isDefaultState,
   largestGapMidpoint,
   MAX_POINTS,
@@ -74,6 +75,8 @@ describe('presets and clear', () => {
         measured,
         { type: 'setMode', mode: 'boss' },
         { type: 'setSnap', snap: 5 },
+        // Leaves every preset first; a selected one ignores the tap.
+        { type: 'dragAngle', id: 'p1', angleDeg: 7 },
         { type: 'applyPreset', angles: presetAngles },
       );
       expect(angles(state)).toEqual(presetAngles);
@@ -81,6 +84,39 @@ describe('presets and clear', () => {
       expect(state).toMatchObject({ mode: 'boss', snap: 5 });
     },
   );
+
+  it.each<[string, number[], string | undefined]>([
+    ['default', [0, 120, 240], '3×120°'],
+    ['turned', [15, 135, 255], '3×120°'],
+    ['turned past zero, any order', [350, 110, 230], '3×120°'],
+    ['turned by a fraction', [33.333, 153.333, 273.333], '3×120°'],
+    ['turned 4 points', [45, 135, 225, 315], '4×90°'],
+    ['turned arc', [270, 0, 90], 'Oblúk 180°'],
+    ['one point moved', [0, 120, 245], undefined],
+    ['half a degree off', [0, 90.5, 180, 270], undefined],
+    ['five points', [0, 72, 144, 216, 288], undefined],
+  ])('recognizes the preset by spacing: %s', (_name, input, label) => {
+    const points = input.map((angleDeg, i) => ({
+      id: `p${i + 1}`,
+      angleDeg,
+      angleDraft: null,
+      reading: '',
+    }));
+    expect(findPreset(points)?.label).toBe(label);
+  });
+
+  it('ignores a tap on the preset that is already selected, even when turned', () => {
+    const turned = run(
+      measured,
+      { type: 'dragAngle', id: 'p1', angleDeg: 15 },
+      { type: 'dragAngle', id: 'p2', angleDeg: 135 },
+      { type: 'dragAngle', id: 'p3', angleDeg: 255 },
+    );
+    expect(run(turned, { type: 'applyPreset', angles: [0, 120, 240] })).toBe(turned);
+    // Clearing is the way back to the unturned angles.
+    expect(isDefaultState(turned)).toBe(false);
+    expect(angles(run(turned, { type: 'clear' }))).toEqual([0, 120, 240]);
+  });
 
   it('clear resets points, mode and snap', () => {
     const state = run(

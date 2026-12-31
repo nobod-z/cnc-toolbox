@@ -1,19 +1,20 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { readStored, writeStored } from '../../shared/storage';
 import './centering.css';
-import type { CenteringMode } from './math';
 import { Dial } from './Dial';
+import { assessFit } from './fit';
 import { HoldButton } from './HoldButton';
 import { Keypad } from './Keypad';
 import { Legend } from './Legend';
-import { PointList } from './PointList';
-import { ResultPanel } from './ResultPanel';
+import type { CenteringMode } from './math';
+import { PointList, type Field } from './PointList';
+import { CompactResult, ResultPanel } from './ResultPanel';
 import { Segmented } from './Segmented';
 import {
   centeringReducer,
   createDefaultState,
+  findPreset,
   isDefaultState,
-  matchesPreset,
   parseStored,
   PRESETS,
   solveState,
@@ -22,6 +23,7 @@ import {
   type Snap,
 } from './state';
 import { StatusMessage } from './StatusMessage';
+import { useFoldForDial, useScrolledAway } from './useDock';
 
 const MODES: readonly { value: CenteringMode; label: string }[] = [
   { value: 'hole', label: 'Diera' },
@@ -37,40 +39,60 @@ const SNAPS: readonly { value: Snap; label: string }[] = [
 export function CenteringModule() {
   const [initial] = useState(() => readStored(STORAGE_KEY, parseStored, createDefaultState()));
   const [state, dispatch] = useReducer(centeringReducer, initial);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [cell, setCell] = useState<{ id: string | null; field: Field }>({
+    id: null,
+    field: 'reading',
+  });
+  const [folded, setFolded] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  const resultGone = useScrolledAway(root, '.ctr-readout');
 
   useEffect(() => {
     // Opening the module alone must not overwrite what is stored.
     if (state !== initial) setSaveFailed(!writeStored(STORAGE_KEY, toStored(state)));
   }, [state, initial]);
 
+  // On short phones the open keypad would cover the dial, so it steps aside once.
+  useFoldForDial(stage, () => setFolded(true));
+
   const result = solveState(state);
+  const fit = result.ok ? assessFit(result) : null;
+  const preset = findPreset(state.points);
   // The keypad always has a target: the chosen point, or the first one.
   const activeIndex = Math.max(
     0,
-    state.points.findIndex((point) => point.id === activeId),
+    state.points.findIndex((point) => point.id === cell.id),
   );
   const active = state.points[activeIndex]!;
 
+  const activate = (id: string, field: Field) => {
+    // An angle typed on the keypad has no blur to finish it.
+    if (cell.field === 'angle' && (active.id !== id || field !== 'angle')) {
+      dispatch({ type: 'commitAngle', id: active.id });
+    }
+    setCell({ id, field });
+  };
+
+  const inputOf = (id: string, field: Field) =>
+    document.querySelector<HTMLInputElement>(`[data-cell="${id}-${field}"]`);
   /** On short screens the row being typed into may sit behind the docked keypad. */
-  const reveal = (id: string) =>
-    document.querySelector(`[data-reading="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+  const reveal = (id: string) => inputOf(id, cell.field)?.scrollIntoView({ block: 'nearest' });
 
   const selectNext = () => {
     const next = state.points[(activeIndex + 1) % state.points.length]!;
-    setActiveId(next.id);
-    // Focus follows only if it already is in a reading, or typing would go astray.
-    if (document.activeElement?.hasAttribute('data-reading')) {
-      document
-        .querySelector<HTMLInputElement>(`[data-reading="${next.id}"]`)
-        ?.focus({ preventScroll: true });
+    activate(next.id, cell.field);
+    // Focus follows only if it already is in a cell, or typing would go astray.
+    if (document.activeElement?.hasAttribute('data-cell')) {
+      inputOf(next.id, cell.field)?.focus({ preventScroll: true });
     }
     reveal(next.id);
   };
 
   return (
-    <div className="ctr">
+    <div className="ctr" ref={root}>
+      {resultGone && <CompactResult result={result} />}
       <div className="ctr-side">
         <ResultPanel state={state} result={result} />
         {saveFailed && (
@@ -80,7 +102,18 @@ export function CenteringModule() {
             </StatusMessage>
           </div>
         )}
-        <PointList state={state} activeId={active.id} onActivate={setActiveId} dispatch={dispatch}>
+        <PointList
+          state={state}
+          activeId={active.id}
+          activeField={cell.field}
+          onActivate={(id, field) => {
+            activate(id, field);
+            setFolded(false);
+          }}
+          residuals={result.ok ? result.residuals : null}
+          worstId={fit?.worstId ?? null}
+          dispatch={dispatch}
+        >
           <Segmented
             label="Meraný prvok"
             options={MODES}
@@ -88,29 +121,38 @@ export function CenteringModule() {
             onChange={(mode) => dispatch({ type: 'setMode', mode })}
           />
           <div className="ctr-presets" role="group" aria-label="Rýchle rozloženie, vymaže odchýlky">
-            {PRESETS.map((preset) => (
+            {PRESETS.map((option) => (
               <button
-                key={preset.label}
+                key={option.label}
                 type="button"
                 className="ctr-option"
-                aria-pressed={matchesPreset(state.points, preset)}
-                onClick={() => dispatch({ type: 'applyPreset', angles: preset.angles })}
+                aria-pressed={option === preset}
+                onClick={() => dispatch({ type: 'applyPreset', angles: option.angles })}
               >
-                {preset.label}
+                {option.label}
               </button>
             ))}
+            {/* States a fact, so it is no button: there is nothing to apply. */}
+            {!preset && (
+              <span className="ctr-option" data-selected>
+                Vlastné
+              </span>
+            )}
           </div>
         </PointList>
         <Keypad
           point={active}
           number={activeIndex + 1}
+          field={cell.field}
+          folded={folded}
+          onFold={setFolded}
           onNext={selectNext}
           onEdit={() => reveal(active.id)}
           dispatch={dispatch}
         />
       </div>
 
-      <section className="ctr-stage" aria-labelledby="ctr-dial-title">
+      <section ref={stage} className="ctr-stage" aria-labelledby="ctr-dial-title">
         <h2 id="ctr-dial-title" className="ctr-hidden">
           Rozloženie bodov
         </h2>
@@ -120,8 +162,11 @@ export function CenteringModule() {
             activeId={active.id}
             snap={state.snap}
             result={result.ok ? result : null}
-            onSelect={setActiveId}
-            onDrag={(id, angleDeg) => dispatch({ type: 'dragAngle', id, angleDeg })}
+            onSelect={(id) => activate(id, 'reading')}
+            onDrag={(id, angleDeg) => {
+              activate(id, 'angle');
+              dispatch({ type: 'dragAngle', id, angleDeg });
+            }}
           />
         </div>
         <div className="ctr-tools">

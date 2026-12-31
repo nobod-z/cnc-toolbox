@@ -40,7 +40,8 @@ function dial(state: CenteringState): string {
   );
 }
 
-const EMPTY = 'X — mm Y — mm';
+const NONE = '–.––– bez hodnoty';
+const EMPTY = `X ${NONE} mm Y ${NONE} mm`;
 const cross: [number, string][] = [
   [0, '15'],
   [90, '-8'],
@@ -72,8 +73,8 @@ describe('ResultPanel', () => {
   });
 
   it('shows the residual only from 4 points', () => {
-    expect(panel(stateOf('hole', [0, '1'], [120, '2'], [240, '3']))).not.toContain('Ovalita');
-    expect(panel(stateOf('hole', ...cross))).toContain('Ovalita / max. chyba 0.0 µm');
+    expect(panel(stateOf('hole', [0, '1'], [120, '2'], [240, '3']))).not.toContain('Chyba preloženia');
+    expect(panel(stateOf('hole', ...cross))).toContain('Chyba preloženia 0.0 µm');
   });
 
   it.each([
@@ -85,6 +86,21 @@ describe('ResultPanel', () => {
     );
     expect(text).toContain(`${Number(amplitude).toFixed(1)} µm`);
     expect(text.includes('Body nesedia na kružnicu')).toBe(flagged);
+  });
+
+  it('names the likely wrong point only from 5 points', () => {
+    const five = (bad: string): [number, string][] => [
+      [0, '0'],
+      [72, bad],
+      [144, '0'],
+      [216, '0'],
+      [288, '0'],
+    ];
+    expect(panel(stateOf('hole', ...five('60')))).toContain('Skontrolujte bod 2.');
+    expect(panel(stateOf('hole', ...five('30')))).not.toContain('Skontrolujte');
+    const four = panel(stateOf('hole', [0, '0'], [90, '200'], [180, '0'], [270, '0']));
+    expect(four).toContain('Body nesedia na kružnicu');
+    expect(four).not.toContain('Skontrolujte bod');
   });
 
   it('reports a duplicate angle as an error when it blocks the result', () => {
@@ -142,22 +158,22 @@ describe('Dial', () => {
 });
 
 describe('shift readout and callout', () => {
-  it('shows magnitude, direction and OK status', () => {
+  it('shows magnitude, direction and status', () => {
     const text = panel(stateOf('boss', ...cross));
     expect(text).toContain('Veľkosť 0.017 mm Smer 331.9°');
-    expect(text).toContain('Posun vretena OK');
+    expect(text).toContain('Posun vretena Vypočítané');
   });
 
   it('keeps magnitude but no direction for a zero shift', () => {
     const text = panel(stateOf('hole', [0, '5'], [120, '5'], [240, '5']));
-    expect(text).toContain('Veľkosť 0.000 mm Smer —');
+    expect(text).toContain(`Veľkosť 0.000 mm Smer ${NONE}`);
   });
 
   it('marks a doubtful result and a missing one', () => {
     expect(panel(stateOf('hole', [0, '1'], [20, '2'], [40, '3']))).toContain('Posun vretena Overiť');
     const none = panel(createDefaultState());
     expect(none).toContain('Posun vretena Bez výsledku');
-    expect(none).toContain('Veľkosť — Smer —');
+    expect(none).toContain(`Veľkosť ${NONE} Smer ${NONE}`);
   });
 
   it('labels the vector only when the shift is above zero', () => {
@@ -182,7 +198,8 @@ describe('shift readout and callout', () => {
 describe('CenteringModule', () => {
   it('renders defaults when storage is unavailable', () => {
     const html = renderToStaticMarkup(createElement(CenteringModule));
-    expect(html.match(/placeholder="0"/g)).toHaveLength(3);
+    expect(html).not.toContain('placeholder');
+    expect(html).not.toContain('Vlastné');
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain('Podržte 2 s pre vymazanie');
     for (const copy of ['Diera', 'Čap', 'Odchýlka (µm)', 'Posun vretena', 'Veľkosť', 'Smer', 'Vymazať']) {
