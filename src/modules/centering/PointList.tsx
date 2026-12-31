@@ -1,15 +1,12 @@
-import { useEffect, useRef, type Dispatch } from 'react';
-import { HoldButton } from './HoldButton';
+import { useEffect, useRef, type Dispatch, type ReactNode } from 'react';
 import { isUnfinished, parseNumber } from './input';
+import { MAX_INPUT_LENGTH } from './keys';
 import {
-  isDefaultState,
   MAX_POINTS,
   MIN_POINTS,
   type CenteringAction,
   type CenteringState,
 } from './state';
-
-const MAX_INPUT_LENGTH = 12;
 
 const isInvalid = (text: string) => !isUnfinished(text) && parseNumber(text) === null;
 
@@ -18,9 +15,11 @@ interface PointListProps {
   activeId: string | null;
   onActivate: (id: string) => void;
   dispatch: Dispatch<CenteringAction>;
+  /** The hole or boss switch, shown above the table it applies to. */
+  children: ReactNode;
 }
 
-export function PointList({ state, activeId, onActivate, dispatch }: PointListProps) {
+export function PointList({ state, activeId, onActivate, dispatch, children }: PointListProps) {
   const { points } = state;
   const addButton = useRef<HTMLButtonElement>(null);
   const previousCount = useRef(points.length);
@@ -35,98 +34,101 @@ export function PointList({ state, activeId, onActivate, dispatch }: PointListPr
 
   return (
     <section className="ctr-panel" aria-labelledby="ctr-points-title">
-      <h2 id="ctr-points-title">Merané body</h2>
-      <div className="ctr-point ctr-point-head" aria-hidden="true">
-        <span>Bod</span>
-        <span>Uhol (°)</span>
-        <span>Odchýlka (µm)</span>
+      <div className="ctr-panel-head">
+        <h2 id="ctr-points-title">Merané body</h2>
+        {children}
       </div>
-      <ol className="ctr-points">
-        {points.map((point, i) => {
-          const number = i + 1;
-          return (
-            <li
-              key={point.id}
-              className="ctr-point"
-              data-active={point.id === activeId || undefined}
-              onFocus={() => onActivate(point.id)}
-            >
-              <span className="ctr-point-number">{number}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={MAX_INPUT_LENGTH}
-                aria-label={`Uhol v stupňoch, bod ${number}`}
-                aria-invalid={point.angleDraft !== null && isInvalid(point.angleDraft)}
-                value={point.angleDraft ?? String(point.angleDeg)}
-                onChange={(event) =>
-                  dispatch({ type: 'typeAngle', id: point.id, text: event.target.value })
-                }
-                onBlur={() => dispatch({ type: 'commitAngle', id: point.id })}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') dispatch({ type: 'commitAngle', id: point.id });
-                }}
-              />
-              <input
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={MAX_INPUT_LENGTH}
-                placeholder="0"
-                aria-label={`Odchýlka v mikrometroch, bod ${number}`}
-                aria-invalid={isInvalid(point.reading)}
-                value={point.reading}
-                onChange={(event) =>
-                  dispatch({ type: 'setReading', id: point.id, text: event.target.value })
-                }
-              />
-              <button
-                type="button"
-                className="ctr-button ctr-icon-button"
-                aria-label={`Zmeniť znamienko odchýlky, bod ${number}`}
-                // Keeps focus in the input, so the phone keypad stays open.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  onActivate(point.id);
-                  dispatch({ type: 'toggleSign', id: point.id });
-                }}
-              >
-                ±
-              </button>
-              <button
-                type="button"
-                className="ctr-button ctr-icon-button"
-                aria-label={`Odstrániť bod ${number}`}
-                disabled={points.length <= MIN_POINTS}
-                onClick={() => dispatch({ type: 'removePoint', id: point.id })}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="ctr-actions">
-        <button
-          ref={addButton}
-          type="button"
-          className="ctr-button"
-          disabled={points.length >= MAX_POINTS}
-          onClick={() => dispatch({ type: 'addPoint' })}
-        >
-          + Pridať bod
-        </button>
-        <HoldButton
-          label="Vymazať"
-          hint="Podržte 2 s pre vymazanie"
-          doneMessage="Merania sú vymazané"
-          disabled={isDefaultState(state)}
-          onConfirm={() => dispatch({ type: 'clear' })}
-        />
-      </div>
+      <table className="ctr-points">
+        <thead>
+          <tr>
+            <th scope="col">Bod</th>
+            <th scope="col">Uhol (°)</th>
+            <th scope="col">Odchýlka (µm)</th>
+            <th scope="col">
+              <span className="ctr-hidden">Odstrániť</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((point, i) => {
+            const number = i + 1;
+            const active = point.id === activeId;
+            return (
+              <tr key={point.id} data-active={active || undefined} onFocus={() => onActivate(point.id)}>
+                <th scope="row">
+                  <button
+                    type="button"
+                    className="ctr-button ctr-point-number"
+                    aria-label={`Vybrať bod ${number}`}
+                    aria-pressed={active}
+                    onClick={() => onActivate(point.id)}
+                  >
+                    {number}
+                  </button>
+                </th>
+                <td>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={MAX_INPUT_LENGTH}
+                    aria-label={`Uhol v stupňoch, bod ${number}`}
+                    aria-invalid={point.angleDraft !== null && isInvalid(point.angleDraft)}
+                    value={point.angleDraft ?? String(point.angleDeg)}
+                    onChange={(event) =>
+                      dispatch({ type: 'typeAngle', id: point.id, text: event.target.value })
+                    }
+                    onBlur={() => dispatch({ type: 'commitAngle', id: point.id })}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') dispatch({ type: 'commitAngle', id: point.id });
+                    }}
+                  />
+                </td>
+                <td>
+                  {/* inputMode "none": the keypad below replaces the phone keyboard. */}
+                  <input
+                    type="text"
+                    inputMode="none"
+                    autoComplete="off"
+                    className="ctr-reading"
+                    data-reading={point.id}
+                    maxLength={MAX_INPUT_LENGTH}
+                    placeholder="0"
+                    aria-label={`Odchýlka v mikrometroch, bod ${number}`}
+                    aria-invalid={isInvalid(point.reading)}
+                    value={point.reading}
+                    onChange={(event) =>
+                      dispatch({ type: 'setReading', id: point.id, text: event.target.value })
+                    }
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="ctr-button ctr-icon-button"
+                    aria-label={`Odstrániť bod ${number}`}
+                    disabled={points.length <= MIN_POINTS}
+                    onClick={() => dispatch({ type: 'removePoint', id: point.id })}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <button
+        ref={addButton}
+        type="button"
+        className="ctr-button"
+        disabled={points.length >= MAX_POINTS}
+        onClick={() => dispatch({ type: 'addPoint' })}
+      >
+        + Pridať bod
+      </button>
     </section>
   );
 }

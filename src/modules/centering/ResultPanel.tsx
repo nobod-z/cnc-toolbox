@@ -1,17 +1,11 @@
 import { isUnfinished, parseNumber } from './input';
-import { formatMm, type CenteringMode, type CenteringResult } from './math';
-import { Segmented } from './Segmented';
+import { formatMm, type CenteringResult } from './math';
 import { describeShift } from './shift';
 import { findDuplicateAngles, type CenteringState, type PointInput } from './state';
 import { StatusMessage, type Tone } from './StatusMessage';
 
 /** From this deviation the fit is flagged as a measuring error or an oval part. */
 export const RESIDUAL_LIMIT_UM = 20;
-
-const MODES: readonly { value: CenteringMode; label: string }[] = [
-  { value: 'hole', label: 'Diera' },
-  { value: 'boss', label: 'Čap' },
-];
 
 interface Message {
   tone: Tone;
@@ -81,10 +75,9 @@ function describe({ points }: CenteringState, result: CenteringResult): Message[
 interface ResultPanelProps {
   state: CenteringState;
   result: CenteringResult;
-  onModeChange: (mode: CenteringMode) => void;
 }
 
-export function ResultPanel({ state, result, onModeChange }: ResultPanelProps) {
+export function ResultPanel({ state, result }: ResultPanelProps) {
   const messages = describe(state, result);
   // Rounded as displayed, so the flag always agrees with the printed value.
   const residual =
@@ -100,15 +93,14 @@ export function ResultPanel({ state, result, onModeChange }: ResultPanelProps) {
 
   return (
     <section className="ctr-panel ctr-result" aria-labelledby="ctr-result-title">
-      <div className="ctr-result-head">
+      <div className="ctr-panel-head">
         <h2 id="ctr-result-title">Posun vretena</h2>
         <span className="ctr-state" data-state={status.key}>
           {status.label}
         </span>
       </div>
 
-      <div className="ctr-frame">
-        <dl className="ctr-readout">
+      <dl className="ctr-readout">
           <div>
             <dt>X</dt>
             <dd>
@@ -124,7 +116,6 @@ export function ResultPanel({ state, result, onModeChange }: ResultPanelProps) {
             </dd>
           </div>
         </dl>
-      </div>
 
       <dl className="ctr-meta">
         <div>
@@ -136,8 +127,6 @@ export function ResultPanel({ state, result, onModeChange }: ResultPanelProps) {
           <dd>{shift ? `${shift.angle}°` : '—'}</dd>
         </div>
       </dl>
-
-      <Segmented label="Meraný prvok" options={MODES} value={state.mode} onChange={onModeChange} />
 
       {residual !== null && (
         <p className="ctr-residual" data-noticeable={noticeable || undefined}>

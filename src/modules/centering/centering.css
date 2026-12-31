@@ -2,14 +2,14 @@
 
 .ctr {
   display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-5);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .ctr-column {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -17,23 +17,52 @@
   --pad: var(--space-4);
   min-width: 0;
   padding: var(--pad);
-  border: 1px solid var(--line-soft);
-  border-radius: 2px;
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 
 .ctr-panel > h2 {
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
-/* Buttons */
+.ctr-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.ctr-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Numbers that change keep their width. */
+
+.ctr-readout,
+.ctr-meta,
+.ctr-residual,
+.ctr-points input,
+.ctr-dial text {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons are filled and borderless; the label identifies them. */
 
 .ctr-button {
+  min-width: var(--touch);
   min-height: var(--touch);
   padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--inset);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -41,21 +70,20 @@
 }
 
 .ctr-button:hover {
-  background: var(--inset);
+  filter: brightness(1.15);
 }
 
 .ctr-button:disabled,
 .ctr-button[aria-disabled='true'] {
-  border: 1px dashed var(--line-soft);
   background: transparent;
   color: var(--text-muted);
   cursor: not-allowed;
 }
 
 .ctr-button[aria-pressed='true'] {
-  border: 2px solid var(--accent);
-  background: var(--inset);
-  font-weight: 700;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
 .ctr-icon-button {
@@ -63,7 +91,7 @@
   place-items: center;
   width: var(--touch);
   padding: 0;
-  font-size: 1.25rem;
+  background: transparent;
 }
 
 .ctr-icon-button svg {
@@ -71,7 +99,7 @@
   height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
 }
 
 /* Segmented radio group */
@@ -84,27 +112,21 @@
 }
 
 .ctr-segmented legend {
-  padding: 0;
   margin-bottom: var(--space-1);
+  padding: 0;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .ctr-segmented > div {
   display: flex;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  background: var(--inset);
+  gap: var(--space-1);
 }
 
 .ctr-segmented label {
   position: relative;
   flex: 1;
   cursor: pointer;
-}
-
-.ctr-segmented label + label {
-  border-left: 1px solid var(--line-soft);
 }
 
 .ctr-segmented input {
@@ -121,18 +143,29 @@
   display: grid;
   place-items: center;
   min-height: var(--touch);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--inset);
 }
 
 .ctr-segmented input:checked + span {
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ctr-segmented input:focus-visible + span {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The card title already names the group visually. */
+.ctr-panel-head .ctr-segmented legend {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 
 /* Dial */
@@ -188,7 +221,7 @@
 }
 
 .ctr-dial-face {
-  fill: var(--inset);
+  fill: var(--bg);
   stroke: var(--line);
   stroke-width: 1;
 }
@@ -232,6 +265,7 @@
 
 .ctr-shift-label rect {
   fill: var(--surface);
+  rx: 8px;
   stroke: var(--accent);
   stroke-width: 1.5;
 }
@@ -255,8 +289,8 @@
 }
 
 .ctr-handle-mark {
-  fill: var(--surface);
-  stroke: var(--text-muted);
+  fill: var(--inset);
+  stroke: var(--line);
   stroke-width: 1.5;
 }
 
@@ -282,22 +316,12 @@
 
 /* Readout */
 
-.ctr-result-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
 .ctr-state {
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: var(--radius-tag);
+  background: var(--inset);
+  font-size: 0.8125rem;
   line-height: 1.25;
 }
 
@@ -307,21 +331,15 @@
 }
 
 .ctr-state[data-state='none'] {
-  border-style: dashed;
-}
-
-.ctr-frame {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-soft);
-  border-radius: 2px;
-  background: var(--inset);
+  border: 1px dashed var(--line);
+  background: transparent;
 }
 
 .ctr-readout {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .ctr-readout > div {
@@ -329,16 +347,16 @@
   grid-template-columns: 1.5rem minmax(0, 1fr) 2rem;
   align-items: baseline;
   column-gap: var(--space-2);
-  padding: var(--space-1) 0;
+  border-top: 1px solid var(--line-soft);
 }
 
-.ctr-readout > div + div {
-  border-top: 1px solid var(--line-soft);
+.ctr-readout > div:last-child {
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .ctr-readout dt {
   color: var(--text-muted);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
 }
 
 .ctr-readout dd {
@@ -348,7 +366,7 @@
 .ctr-value {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: clamp(2.25rem, 11vw, 3rem);
+  font-size: clamp(2.5rem, 12vw, 3.5rem);
   /* + and - differ in width; aligning right keeps the decimal points in line. */
   text-align: right;
 }
@@ -363,7 +381,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-5);
-  margin: var(--space-3) 0 var(--space-4);
+  margin: var(--space-3) 0 0;
   color: var(--text-muted);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
@@ -377,7 +395,7 @@
 .ctr-meta dd {
   margin: 0;
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ctr-residual {
@@ -428,92 +446,112 @@
   color: var(--danger);
 }
 
-/* Points */
+/* Points: each row is a rounded strip. */
 
 .ctr-points {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  width: 100%;
+  margin-bottom: var(--space-2);
+  border-collapse: separate;
+  border-spacing: 0 var(--space-2);
+  table-layout: fixed;
 }
 
-.ctr-point {
-  display: grid;
-  grid-template-columns: 2rem minmax(3.5rem, 1fr) minmax(4.5rem, 1.5fr) var(--touch) var(--touch);
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
-}
-
-.ctr-points > li + li {
-  border-top: 1px solid var(--line-soft);
-}
-
-.ctr-point-head {
+.ctr-points thead th {
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: left;
 }
 
-.ctr-point-head span:last-child {
-  grid-column: 3 / -1;
+.ctr-points th:first-child,
+.ctr-points th:last-child {
+  width: calc(var(--touch) + var(--space-2));
+}
+
+.ctr-points tbody th,
+.ctr-points tbody td {
+  padding: var(--space-1);
+  background: var(--inset);
+}
+
+.ctr-points tbody th {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.ctr-points tbody td:last-child {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
 .ctr-point-number {
-  display: grid;
-  place-items: center;
-  height: var(--space-6);
-  border: 1px solid transparent;
-  font-weight: 700;
+  width: var(--touch);
+  padding: 0;
+  background: var(--surface);
+  font-weight: 600;
 }
 
-.ctr-point[data-active] .ctr-point-number {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.ctr-point input {
+.ctr-points input {
   width: 100%;
   min-width: 0;
   min-height: var(--touch);
   padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 2px;
-  background: var(--inset);
+  border-radius: var(--radius-tag);
+  background: var(--surface);
   color: inherit;
-  font: inherit;
-  font-size: 1.125rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
 }
 
-.ctr-point input::placeholder {
+.ctr-points .ctr-reading {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.ctr-points input::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
 
-.ctr-point input[aria-invalid='true'] {
+.ctr-points input[aria-invalid='true'] {
   border: 2px solid var(--danger);
 }
 
-.ctr-actions {
+/* Keypad */
+
+.ctr-steps {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
   gap: var(--space-2);
-  margin-top: var(--space-3);
+}
+
+.ctr-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ctr-key {
+  min-height: 56px;
+  font-size: 1.375rem;
+}
+
+.ctr-keys-wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--space-2);
+}
+
+.ctr-next {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* Hold to clear */
 
 .ctr-hold {
   display: grid;
-  justify-items: end;
-  /* Stays at the right edge when the row wraps. */
-  margin-left: auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
 }
 
 .ctr-hold-button {
+  width: 100%;
   position: relative;
   overflow: hidden;
   min-width: 9rem;
@@ -607,19 +645,9 @@
     margin-inline: calc(-1 * var(--space-1));
   }
 
-  .ctr-point {
-    grid-template-columns: 1.75rem minmax(3rem, 1fr) minmax(4rem, 1.5fr) var(--touch) var(--touch);
-    gap: var(--space-1);
-  }
-
-  .ctr-point input {
-    padding: 0 var(--space-1);
-  }
-}
-
-@media (min-width: 800px) {
-  .ctr-panel {
-    --pad: var(--space-5);
+  .ctr-points tbody th,
+  .ctr-points tbody td {
+    padding-inline: 2px;
   }
 }
 

@@ -8,6 +8,7 @@ A toolbox of independent workshop modules inside one small shell. Everything run
 |---|---|
 | `src/app/` | Shell: layout, navigation, theme |
 | `src/modules/registry.ts` | List of modules; the only place the shell learns about them |
+| `src/modules/menu.ts` | Grouping and search for the module menu |
 | `src/modules/<id>/` | One module: its component, pure logic and tests |
 | `src/shared/` | Code used by both the shell and modules |
 
@@ -21,6 +22,7 @@ Dependencies point one way: `app` → `modules` → `shared`. Modules do not imp
 |---|---|
 | `id` | Stable id, used in the URL hash (`#/centering`) and as `<name>` in storage keys |
 | `name`, `shortDescription` | Slovak UI copy |
+| `group` | Slovak menu heading |
 | `requiresAuth: boolean` | The shell refuses to render the module while no auth provider exists |
 | `component` | React component without props |
 
@@ -35,6 +37,7 @@ Only `centering` is registered so far:
 | `input.ts` | Parsing typed numbers, angle normalization, drag snapping |
 | `state.ts` | State, reducer, presets, stored-state validation, call into the solver |
 | `hold.ts` | Timer behind the 2 s hold |
+| `keys.ts` | Text editing done by the on-screen keypad |
 | `CenteringModule.tsx` | Wires state, persistence and layout; the other `.tsx` files are its parts |
 
 The result is computed on every render and never stored. Missing or invalid text reaches the solver as `NaN`, so it returns `NON_FINITE_INPUT` with the ids of those points. `state.ts` repeats the solver's 0.5° duplicate limit to name the colliding points; a test fails if the two drift apart.

@@ -22,7 +22,6 @@ function panel(state: CenteringState): string {
   const element = createElement(ResultPanel, {
     state,
     result: solveState(state),
-    onModeChange: () => {},
   });
   return renderToStaticMarkup(element).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 }

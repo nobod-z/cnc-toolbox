@@ -6,6 +6,8 @@ export interface ModuleDefinition {
   id: string;
   /** Slovak display name. */
   name: string;
+  /** Slovak menu heading; modules sharing it are listed together. */
+  group: string;
   /** Slovak one-line description. */
   shortDescription: string;
   /** The shell refuses to render such modules until an auth provider exists. */
@@ -17,6 +19,7 @@ export interface ModuleDefinition {
 const centering: ModuleDefinition = {
   id: 'centering',
   name: 'Vycentrovanie dielu',
+  group: 'Meranie',
   shortDescription: 'Posun vretena do stredu diery alebo čapu podľa odchýlok z odchýlkomera.',
   requiresAuth: false,
   component: CenteringModule,

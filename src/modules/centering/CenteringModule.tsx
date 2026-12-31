@@ -1,13 +1,17 @@
 import { useEffect, useReducer, useState } from 'react';
 import { readStored, writeStored } from '../../shared/storage';
 import './centering.css';
+import type { CenteringMode } from './math';
 import { Dial } from './Dial';
+import { HoldButton } from './HoldButton';
+import { Keypad } from './Keypad';
 import { PointList } from './PointList';
 import { ResultPanel } from './ResultPanel';
 import { Segmented } from './Segmented';
 import {
   centeringReducer,
   createDefaultState,
+  isDefaultState,
   matchesPreset,
   parseStored,
   PRESETS,
@@ -17,6 +21,11 @@ import {
   type Snap,
 } from './state';
 import { StatusMessage } from './StatusMessage';
+
+const MODES: readonly { value: CenteringMode; label: string }[] = [
+  { value: 'hole', label: 'Diera' },
+  { value: 'boss', label: 'Čap' },
+];
 
 const SNAPS: readonly { value: Snap; label: string }[] = [
   { value: 5, label: '5°' },
@@ -36,10 +45,36 @@ export function CenteringModule() {
   }, [state, initial]);
 
   const result = solveState(state);
+  // The keypad always has a target: the chosen point, or the first one.
+  const activeIndex = Math.max(
+    0,
+    state.points.findIndex((point) => point.id === activeId),
+  );
+  const active = state.points[activeIndex]!;
+
+  const selectNext = () => {
+    const next = state.points[(activeIndex + 1) % state.points.length]!;
+    setActiveId(next.id);
+    // Focus follows only if it already is in a reading, or typing would go astray.
+    if (document.activeElement?.hasAttribute('data-reading')) {
+      document
+        .querySelector<HTMLInputElement>(`[data-reading="${next.id}"]`)
+        ?.focus({ preventScroll: true });
+    }
+  };
 
   return (
     <div className="ctr">
-      <section className="ctr-panel" aria-labelledby="ctr-dial-title">
+      <div className="ctr-column">
+        <ResultPanel state={state} result={result} />
+        {saveFailed && (
+          <div role="alert">
+            <StatusMessage tone="warning">
+              Merania sa nepodarilo uložiť. Po zatvorení aplikácie sa stratia.
+            </StatusMessage>
+          </div>
+        )}
+        <section className="ctr-panel" aria-labelledby="ctr-dial-title">
         <h2 id="ctr-dial-title">Rozloženie bodov</h2>
         <div className="ctr-presets" role="group" aria-label="Rýchle rozloženie, vymaže odchýlky">
           {PRESETS.map((preset) => (
@@ -56,7 +91,7 @@ export function CenteringModule() {
         </div>
         <Dial
           points={state.points}
-          activeId={activeId}
+          activeId={active.id}
           snap={state.snap}
           result={result.ok ? result : null}
           onSelect={setActiveId}
@@ -68,26 +103,35 @@ export function CenteringModule() {
           value={state.snap}
           onChange={(snap) => dispatch({ type: 'setSnap', snap })}
         />
-      </section>
+        </section>
+      </div>
 
       <div className="ctr-column">
-        <ResultPanel
-          state={state}
-          result={result}
-          onModeChange={(mode) => dispatch({ type: 'setMode', mode })}
-        />
-        {saveFailed && (
-          <div role="alert">
-            <StatusMessage tone="warning">
-              Merania sa nepodarilo uložiť. Po zatvorení aplikácie sa stratia.
-            </StatusMessage>
-          </div>
-        )}
         <PointList
           state={state}
-          activeId={activeId}
+          activeId={active.id}
           onActivate={setActiveId}
           dispatch={dispatch}
+        >
+          <Segmented
+            label="Meraný prvok"
+            options={MODES}
+            value={state.mode}
+            onChange={(mode) => dispatch({ type: 'setMode', mode })}
+          />
+        </PointList>
+        <Keypad
+          point={active}
+          number={activeIndex + 1}
+          onNext={selectNext}
+          dispatch={dispatch}
+        />
+        <HoldButton
+          label="Vymazať"
+          hint="Podržte 2 s pre vymazanie"
+          doneMessage="Merania sú vymazané"
+          disabled={isDefaultState(state)}
+          onConfirm={() => dispatch({ type: 'clear' })}
         />
         <details className="ctr-panel ctr-legend">
           <summary>Legenda</summary>
