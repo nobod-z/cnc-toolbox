@@ -150,7 +150,8 @@
   width: 100%;
   max-width: 30rem;
   margin: 0.5rem auto;
-  touch-action: none;
+  /* Swipes scroll the page; Dial.tsx holds it still while a handle is touched. */
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

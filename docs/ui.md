@@ -67,6 +67,7 @@ Text needs a contrast ratio of at least 4.5:1. Lines and graphics that carry mea
 - A shift above zero gets an arrow, long enough to clear the reticle, and a millimeter callout on the opposite side of the center, where it never covers the arrow.
 - `C0` is on the right and angles grow counterclockwise.
 - SVG `y` points down while machine `+Y` points up, so negate `y` when drawing.
+- A swipe that starts on the dial outside a handle scrolls the page; one that starts on a handle drags it.
 - Handles need a hit area of at least 44px, even if the visible mark is smaller. Every drag action also needs a keyboard or input alternative; for the dial it is the angle inputs.
 - The active handle is drawn on top, so its number stays readable. Other handles closer than about 15° cover each other; the point list shows every angle, and selecting a row brings its handle to the front.
 - The snap step (`5°`, `15°`, `Voľne`) applies only to dragging, never to typed angles. A press becomes a drag after 4px, so a tap only selects.

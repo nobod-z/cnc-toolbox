@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent } from 'react';
 import { snapAngle } from './input';
 import type { CenteringSuccess } from './math';
 import { describeShift, type Shift } from './shift';
@@ -82,6 +82,25 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
     startY: number;
     moving: boolean;
   } | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  // The page scrolls from anywhere on the dial except a handle. CSS touch-action
+  // cannot express that for SVG children, so the touch is cancelled here, after
+  // pointerdown has found a handle. React's own touch listeners are passive.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const holdPage = (event: TouchEvent) => {
+      if (drag.current && event.cancelable) event.preventDefault();
+    };
+    const options = { passive: false };
+    svg.addEventListener('touchstart', holdPage, options);
+    svg.addEventListener('touchmove', holdPage, options);
+    return () => {
+      svg.removeEventListener('touchstart', holdPage);
+      svg.removeEventListener('touchmove', holdPage);
+    };
+  }, []);
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
     if (drag.current || event.button !== 0) return;
@@ -144,6 +163,7 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
 
   return (
     <svg
+      ref={svgRef}
       className="ctr-dial"
       viewBox={`${-VIEW} ${-VIEW} ${2 * VIEW} ${VIEW + VIEW_BELOW}`}
       role="img"
