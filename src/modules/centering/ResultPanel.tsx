@@ -1,6 +1,7 @@
 import { isUnfinished, parseNumber } from './input';
 import { formatMm, type CenteringMode, type CenteringResult } from './math';
 import { Segmented } from './Segmented';
+import { describeShift } from './shift';
 import { findDuplicateAngles, type CenteringState, type PointInput } from './state';
 import { StatusMessage, type Tone } from './StatusMessage';
 
@@ -89,27 +90,54 @@ export function ResultPanel({ state, result, onModeChange }: ResultPanelProps) {
   const residual =
     result.ok && result.maxResidualUm !== null ? Math.round(result.maxResidualUm * 10) / 10 : null;
   const noticeable = residual !== null && residual >= RESIDUAL_LIMIT_UM;
+  const shift = result.ok ? describeShift(result) : null;
+  const doubtful = noticeable || messages.some((message) => message.tone === 'warning');
+  const status = !result.ok
+    ? { key: 'none', label: 'Bez výsledku' }
+    : doubtful
+      ? { key: 'check', label: 'Overiť' }
+      : { key: 'ok', label: 'OK' };
 
   return (
     <section className="ctr-panel ctr-result" aria-labelledby="ctr-result-title">
-      <h2 id="ctr-result-title">Posun vretena</h2>
-      <div className="ctr-result-main">
+      <div className="ctr-result-head">
+        <h2 id="ctr-result-title">Posun vretena</h2>
+        <span className="ctr-state" data-state={status.key}>
+          {status.label}
+        </span>
+      </div>
+
+      <div className="ctr-frame">
         <dl className="ctr-readout">
           <div>
             <dt>X</dt>
             <dd>
-              {result.ok ? formatMm(result.shiftXMm) : '—'} <span>mm</span>
+              <span className="ctr-value">{result.ok ? formatMm(result.shiftXMm) : '—'}</span>
+              <span className="ctr-unit">mm</span>
             </dd>
           </div>
           <div>
             <dt>Y</dt>
             <dd>
-              {result.ok ? formatMm(result.shiftYMm) : '—'} <span>mm</span>
+              <span className="ctr-value">{result.ok ? formatMm(result.shiftYMm) : '—'}</span>
+              <span className="ctr-unit">mm</span>
             </dd>
           </div>
         </dl>
-        <Segmented label="Meraný prvok" options={MODES} value={state.mode} onChange={onModeChange} />
       </div>
+
+      <dl className="ctr-meta">
+        <div>
+          <dt>Veľkosť</dt>
+          <dd>{result.ok ? `${shift?.magnitude ?? '0.000'} mm` : '—'}</dd>
+        </div>
+        <div>
+          <dt>Smer</dt>
+          <dd>{shift ? `${shift.angle}°` : '—'}</dd>
+        </div>
+      </dl>
+
+      <Segmented label="Meraný prvok" options={MODES} value={state.mode} onChange={onModeChange} />
 
       {residual !== null && (
         <p className="ctr-residual" data-noticeable={noticeable || undefined}>

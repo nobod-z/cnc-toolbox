@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent } from 'react';
 import { snapAngle } from './input';
-import { formatMm, type CenteringSuccess } from './math';
+import type { CenteringSuccess } from './math';
+import { describeShift, type Shift } from './shift';
 import type { PointInput, Snap } from './state';
 
 /* All sizes are in viewBox units; the dial is drawn around (0, 0). */
@@ -13,11 +14,11 @@ const RADIUS = 120;
 const HIT_RADIUS = 31;
 /** Pointer travel in CSS pixels before a press counts as a drag. */
 const DRAG_THRESHOLD_PX = 4;
-const ARROW_MIN = 30;
+const ARROW_MIN = 46;
 const ARROW_MAX = 88;
 const ARROW_UNITS_PER_MM = 1000;
 
-const TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
+const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 
 /** Machine +Y points up while SVG y points down, so y is negated here only. */
 function polar(angleDeg: number, radius: number): { x: number; y: number } {
@@ -33,11 +34,8 @@ function toDial(svg: SVGSVGElement, clientX: number, clientY: number) {
   return { x: point.x, y: -point.y };
 }
 
-function ShiftVector({ result }: { result: CenteringSuccess }) {
-  // Judged by the printed values, so the drawing never contradicts the readout.
-  if (formatMm(result.shiftXMm) === '0.000' && formatMm(result.shiftYMm) === '0.000') {
-    return <circle className="ctr-shift-zero" r="7" />;
-  }
+function ShiftVector({ result, shift }: { result: CenteringSuccess; shift: Shift | null }) {
+  if (!shift) return <circle className="ctr-shift-zero" r="7" />;
   const length = Math.min(
     ARROW_MAX,
     Math.max(ARROW_MIN, result.shiftRadiusMm * ARROW_UNITS_PER_MM),
@@ -46,6 +44,21 @@ function ShiftVector({ result }: { result: CenteringSuccess }) {
     <g className="ctr-shift" transform={`rotate(${-result.shiftAngleDeg})`}>
       <path className="ctr-shift-line" d={`M0 0H${length - 16}`} />
       <path className="ctr-shift-head" d={`M${length} 0l-20 -10v20z`} />
+    </g>
+  );
+}
+
+/** Magnitude next to the center, opposite the arrow, so the two never overlap. */
+function ShiftLabel({ angleDeg, magnitude }: { angleDeg: number; magnitude: string }) {
+  const text = `${magnitude} mm`;
+  const width = text.length * 9 + 12;
+  const t = (angleDeg * Math.PI) / 180;
+  const distance = 16 + Math.abs(Math.cos(t)) * (width / 2) + Math.abs(Math.sin(t)) * 13;
+  const { x, y } = polar(angleDeg + 180, distance);
+  return (
+    <g className="ctr-shift-label" transform={`translate(${x} ${y})`}>
+      <rect x={-width / 2} y="-13" width={width} height="26" rx="2" />
+      <text className="ctr-shift-value">{text}</text>
     </g>
   );
 }
@@ -121,7 +134,11 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
     .map((point, i) => ({ point, number: i + 1 }))
     .sort((a, b) => Number(a.point.id === activeId) - Number(b.point.id === activeId));
 
-  const summary = points.map((point, i) => `bod ${i + 1}: ${point.angleDeg}°`).join(', ');
+  const shift = result && describeShift(result);
+  const summary = [
+    ...points.map((point, i) => `bod ${i + 1}: ${point.angleDeg}°`),
+    ...(shift ? [`posun vretena ${shift.magnitude} mm, smer ${shift.angle}°`] : []),
+  ].join(', ');
   const arcStart = polar(18, 156);
   const arcEnd = polar(40, 156);
 
@@ -139,12 +156,13 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
     >
       <circle className="ctr-dial-face" r={RADIUS} />
       {TICKS.map((angle) => {
-        const inner = polar(angle, RADIUS - (angle % 45 === 0 ? 12 : 7));
+        const major = angle % 30 === 0;
+        const inner = polar(angle, RADIUS - (major ? 13 : 6));
         const outer = polar(angle, RADIUS);
         return (
           <line
             key={angle}
-            className="ctr-dial-line"
+            className={major ? 'ctr-tick ctr-tick-major' : 'ctr-tick'}
             x1={inner.x}
             y1={inner.y}
             x2={outer.x}
@@ -153,6 +171,8 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
         );
       })}
       <path className="ctr-dial-line" d="M-146 0H146M0 146V-146" />
+      <path className="ctr-reticle" d="M-22 0H-6M6 0H22M0 -22V-6M0 6V22" />
+      <circle className="ctr-reticle" r="12" />
 
       <text className="ctr-dial-axis" x="162" y="-8">
         +X
@@ -176,7 +196,7 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
         CCW
       </text>
 
-      {result && <ShiftVector result={result} />}
+      {result && <ShiftVector result={result} shift={shift} />}
 
       {drawOrder.map(({ point, number }) => {
         const { x, y } = polar(point.angleDeg, RADIUS);
@@ -189,11 +209,13 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
             transform={`translate(${x} ${y})`}
           >
             <circle className="ctr-handle-hit" r={HIT_RADIUS} />
+            {active && <circle className="ctr-handle-ring" r="24" />}
             <circle className="ctr-handle-mark" r={active ? 19 : 15} />
             <text>{number}</text>
           </g>
         );
       })}
+      {result && shift && <ShiftLabel angleDeg={result.shiftAngleDeg} magnitude={shift.magnitude} />}
     </svg>
   );
 }

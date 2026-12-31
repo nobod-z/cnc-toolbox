@@ -31,6 +31,7 @@ Only `centering` is registered so far:
 | File | Responsibility |
 |---|---|
 | `math.ts` | Solver and `formatMm`; see "Centering math" |
+| `shift.ts` | Shift as displayed: magnitude and direction |
 | `input.ts` | Parsing typed numbers, angle normalization, drag snapping |
 | `state.ts` | State, reducer, presets, stored-state validation, call into the solver |
 | `hold.ts` | Timer behind the 2 s hold |

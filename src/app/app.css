@@ -3,12 +3,15 @@
 :root {
   color-scheme: dark;
   --bg: #101214;
-  --surface: #1a1d21;
+  --surface: #1c2024;
+  --inset: #090a0c;
   --text: #f2f4f5;
   --text-muted: #b0b8bf;
   --line: #6b757e;
-  /* Reserved for active probe handles and the shift vector. Nothing else. */
+  --line-soft: #30363c;
+  /* Selection, focus and the shift vector. Nothing else. */
   --accent: #ffa31a;
+  --on-accent: #101214;
   /* Status colors, always paired with an icon and text. */
   --warning: #ffe066;
   --danger: #ff8a80;
@@ -18,12 +21,15 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f3f4f5;
+  --bg: #e3e6e9;
   --surface: #ffffff;
+  --inset: #f1f3f5;
   --text: #111417;
   --text-muted: #454d54;
   --line: #737c84;
+  --line-soft: #c9ced3;
   --accent: #b34700;
+  --on-accent: #ffffff;
   --warning: #6b5600;
   --danger: #b00030;
 }
@@ -48,7 +54,7 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid var(--text);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -65,7 +71,7 @@ p {
   justify-content: space-between;
   gap: 1rem;
   padding: max(0.5rem, env(safe-area-inset-top)) 1rem 0.5rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-soft);
   background: var(--surface);
 }
 
@@ -75,6 +81,8 @@ p {
   gap: 0.625rem;
   font-size: 1.125rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .brand-mark,
@@ -108,12 +116,12 @@ p {
 
 .theme-toggle:hover,
 .module-nav a:hover {
-  background: var(--bg);
+  background: var(--inset);
 }
 
 .module-nav {
   grid-area: nav;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-soft);
   background: var(--surface);
 }
 
@@ -142,7 +150,8 @@ p {
 }
 
 .module-nav a[aria-current='page'] {
-  border-color: var(--text);
+  border-color: var(--accent);
+  background: var(--inset);
   font-weight: 700;
 }
 
@@ -172,7 +181,7 @@ h2 {
   max-width: 60ch;
   margin-top: 1.5rem;
   padding: 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-soft);
   background: var(--surface);
 }
 
@@ -186,7 +195,7 @@ h2 {
   }
 
   .module-nav {
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--line-soft);
     border-bottom: 0;
   }
 
@@ -205,5 +214,19 @@ h2 {
 
   h1 {
     font-size: 1.875rem;
+  }
+}
+
+/* Keeps the brand and the theme toggle on one line each at 320px. */
+@media (max-width: 359px) {
+  .topbar {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .theme-toggle {
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 }

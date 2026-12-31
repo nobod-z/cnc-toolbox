@@ -31,7 +31,7 @@ export function App() {
   const ActiveModule = active.component;
 
   useEffect(() => {
-    document.title = `${active.name} – CNC Helper`;
+    document.title = `${active.name} – CNC Toolbox`;
   }, [active]);
 
   return (
@@ -39,7 +39,7 @@ export function App() {
       <header className="topbar">
         <span className="brand">
           <BrandMark />
-          CNC Helper
+          CNC Toolbox
         </span>
         <ThemeToggle />
       </header>

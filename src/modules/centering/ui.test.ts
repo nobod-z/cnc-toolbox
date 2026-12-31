@@ -142,6 +142,39 @@ describe('Dial', () => {
   });
 });
 
+describe('shift readout and callout', () => {
+  it('shows magnitude, direction and OK status', () => {
+    const text = panel(stateOf('boss', ...cross));
+    expect(text).toContain('Veľkosť 0.017 mm Smer 331.9°');
+    expect(text).toContain('Posun vretena OK');
+  });
+
+  it('keeps magnitude but no direction for a zero shift', () => {
+    const text = panel(stateOf('hole', [0, '5'], [120, '5'], [240, '5']));
+    expect(text).toContain('Veľkosť 0.000 mm Smer —');
+  });
+
+  it('marks a doubtful result and a missing one', () => {
+    expect(panel(stateOf('hole', [0, '1'], [20, '2'], [40, '3']))).toContain('Posun vretena Overiť');
+    const none = panel(createDefaultState());
+    expect(none).toContain('Posun vretena Bez výsledku');
+    expect(none).toContain('Veľkosť — Smer —');
+  });
+
+  it('labels the vector only when the shift is above zero', () => {
+    const shifted = dial(stateOf('boss', ...cross));
+    expect(shifted).toContain('>0.017 mm</text>');
+    expect(shifted).toContain('posun vretena 0.017 mm, smer 331.9°');
+    for (const state of [stateOf('hole', [0, '5'], [120, '5'], [240, '5']), createDefaultState()]) {
+      expect(dial(state)).not.toContain('ctr-shift-label');
+    }
+  });
+
+  it('rings only the active handle', () => {
+    expect(dial(createDefaultState()).match(/ctr-handle-ring/g)).toHaveLength(1);
+  });
+});
+
 describe('CenteringModule', () => {
   it('renders defaults when storage is unavailable', () => {
     const html = renderToStaticMarkup(createElement(CenteringModule));

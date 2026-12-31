@@ -1,4 +1,4 @@
-# CNC Helper
+# CNC Toolbox
 
 Offline-first PWA with small tools for a CNC workshop. The first module, `Vycentrovanie dielu`, turns dial indicator readings around a bore or boss into the spindle shift to its center. There is no backend: everything runs in the browser and measurements stay on the device. The UI is in Slovak.
 

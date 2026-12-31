@@ -42,8 +42,8 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
       },
       manifest: {
-        name: 'CNC Helper – dielenský pomocník',
-        short_name: 'CNC Helper',
+        name: 'CNC Toolbox – dielenský pomocník',
+        short_name: 'CNC Toolbox',
         description: 'Offline pomocník pre CNC dielňu: vycentrovanie dielu a ďalšie nástroje.',
         lang: 'sk',
         dir: 'ltr',
