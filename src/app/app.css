@@ -1,6 +1,6 @@
 /*
  * Console design. One dark surface divided by hairlines, no cards.
- * The interface itself has no color: blue only draws the shift vector,
+ * Blue marks the shift vector and what is being worked on right now;
  * yellow and red mean something needs attention.
  */
 
@@ -14,7 +14,7 @@
   --text-muted: #adb4bb;
   --line: #7b838b;
   --line-soft: #23262a;
-  /* Engineer's blue: the shift vector. Nothing else. */
+  /* Shift vector, active cell, selected marker, hole or boss underline, next button. */
   --accent: #6ea8ff;
   --warning: #f2d565;
   --danger: #ff8a80;

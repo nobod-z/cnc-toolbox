@@ -38,8 +38,9 @@ export function toggleSign(text: string): string {
   return cleaned.startsWith('-') ? cleaned.slice(1) : `-${cleaned.replace(/^\+/, '')}`;
 }
 
-/** Snaps a dragged angle to the grid; null means free, in steps of 0.1 degree. */
-export function snapAngle(angleDeg: number, stepDeg: number | null): number {
-  const step = stepDeg ?? 0.1;
-  return normalizeAngle(Math.round(angleDeg / step) * step);
+/** Step of dragging and of the keypad's angle keys. Typed angles are never rounded to it. */
+export const ANGLE_STEP_DEG = 5;
+
+export function snapAngle(angleDeg: number): number {
+  return normalizeAngle(Math.round(angleDeg / ANGLE_STEP_DEG) * ANGLE_STEP_DEG);
 }

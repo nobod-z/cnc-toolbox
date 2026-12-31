@@ -256,22 +256,17 @@
 /* Options: the chosen one is brighter and underlined. */
 
 .ctr-setup {
-  display: grid;
-  gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border-block: 1px solid var(--line-soft);
 }
 
-/* Two framed controls, so the feature type and the layout never read as one row. */
-.ctr-setup .ctr-segmented > div,
-.ctr-presets {
+.ctr-setup .ctr-segmented > div {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
-.ctr-setup .ctr-segmented label,
-.ctr-presets .ctr-option {
+.ctr-setup .ctr-segmented label {
   flex: 1 1 auto;
 }
 
@@ -279,8 +274,7 @@
   min-height: 44px;
 }
 
-.ctr-setup .ctr-segmented label + label,
-.ctr-presets .ctr-option + .ctr-option {
+.ctr-setup .ctr-segmented label + label {
   border-left: 1px solid var(--line-soft);
 }
 
@@ -291,8 +285,7 @@
   border: 0;
 }
 
-.ctr-segmented > div,
-.ctr-presets {
+.ctr-segmented > div {
   display: flex;
 }
 
@@ -325,16 +318,13 @@
   cursor: pointer;
 }
 
-.ctr-option:hover,
 .ctr-segmented label:hover .ctr-option {
   color: var(--text);
 }
 
-.ctr-option[aria-pressed='true'],
-.ctr-option[data-selected],
 .ctr-segmented input:checked + .ctr-option {
   background: var(--raised);
-  box-shadow: inset 0 -2px 0 var(--text);
+  box-shadow: inset 0 -3px 0 var(--accent);
   color: var(--text);
   font-weight: 600;
 }
@@ -342,10 +332,6 @@
 .ctr-segmented input:focus-visible + .ctr-option {
   outline: 3px solid var(--text);
   outline-offset: -3px;
-}
-
-.ctr-option[data-selected] {
-  cursor: default;
 }
 
 /* Points */
@@ -457,13 +443,13 @@
 
 /* The cell the keypad types into, focused or not. */
 .ctr-cell[data-active] input {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
   background-image: none;
 }
 
 .ctr-cell input:focus-visible {
-  outline: 3px solid var(--text);
+  outline: 3px solid var(--accent);
   outline-offset: -3px;
 }
 
@@ -649,14 +635,14 @@
 
 /* The only filled button on the screen. */
 .ctr-actions .ctr-next {
-  background: var(--text);
+  background: var(--accent);
   color: var(--bg);
   font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .ctr-actions .ctr-next:hover {
-  background: color-mix(in srgb, var(--text) 88%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
 }
 
 /* Dial */
@@ -731,7 +717,7 @@
 
 /* A halo in the page color keeps the value readable over the crosshair. */
 .ctr-dial .ctr-shift-label text {
-  fill: var(--accent);
+  fill: var(--text);
   paint-order: stroke;
   stroke: var(--bg);
   stroke-width: 6px;
@@ -758,7 +744,7 @@
 
 .ctr-handle-ring {
   fill: var(--bg);
-  stroke: var(--text);
+  stroke: var(--accent);
   stroke-width: 1.5;
 }
 
@@ -767,7 +753,7 @@
 }
 
 .ctr-handle[data-active] .ctr-handle-mark {
-  fill: var(--text);
+  fill: var(--accent);
   stroke: none;
 }
 
@@ -803,27 +789,10 @@
 
 .ctr-tools {
   display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  gap: 0 var(--space-2);
-  padding: 0 var(--space-2);
+  /* Legend left, clear right, away from a stray thumb. */
+  justify-content: space-between;
+  padding: 0 var(--space-1);
   border-top: 1px solid var(--line-soft);
-}
-
-.ctr-tools .ctr-segmented {
-  margin-right: auto;
-}
-
-.ctr-tools .ctr-segmented legend {
-  position: static;
-  float: left;
-  width: auto;
-  height: var(--touch);
-  padding: 0 var(--space-2);
-  clip-path: none;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  line-height: var(--touch);
 }
 
 .ctr-hold {
@@ -935,10 +904,6 @@
     padding-inline: var(--space-2);
   }
 
-  .ctr-presets .ctr-option {
-    padding: 0 var(--space-1);
-  }
-
   .ctr-points th:first-child {
     width: 2.75rem;
   }
@@ -1000,26 +965,10 @@
   }
 }
 
-/* Step on its own row, then legend left and clear right, away from a stray thumb. */
-@media (max-width: 899px) {
-  .ctr-tools .ctr-segmented {
-    flex-basis: 100%;
-  }
-
-  .ctr-hold {
-    margin-left: auto;
-  }
-}
-
 /* Room to read from a step away. */
 @media (min-width: 1200px) {
   .ctr {
     grid-template-columns: minmax(0, 1fr) 30rem;
-  }
-
-  .ctr-setup {
-    grid-template-columns: auto 1fr;
-    gap: var(--space-3);
   }
 
   .ctr-value {
@@ -1037,7 +986,6 @@
   .ctr-unit,
   .ctr-option,
   .ctr-button,
-  .ctr-tools .ctr-segmented legend,
   .ctr-points thead th,
   .ctr-error {
     font-size: 1rem;

@@ -4,12 +4,10 @@ import {
   centeringReducer,
   createDefaultState,
   findDuplicateAngles,
-  findPreset,
   isDefaultState,
   largestGapMidpoint,
   MAX_POINTS,
   parseStored,
-  PRESETS,
   solveState,
   toStored,
   type CenteringAction,
@@ -67,65 +65,20 @@ describe('points', () => {
   });
 });
 
-describe('presets and clear', () => {
-  it.each(PRESETS.map((preset) => [preset.label, preset.angles] as const))(
-    '%s sets angles, clears readings, keeps mode and snap',
-    (_label, presetAngles) => {
-      const state = run(
-        measured,
-        { type: 'setMode', mode: 'boss' },
-        { type: 'setSnap', snap: 5 },
-        // Leaves every preset first; a selected one ignores the tap.
-        { type: 'dragAngle', id: 'p1', angleDeg: 7 },
-        { type: 'applyPreset', angles: presetAngles },
-      );
-      expect(angles(state)).toEqual(presetAngles);
-      expect(readings(state).every((reading) => reading === '')).toBe(true);
-      expect(state).toMatchObject({ mode: 'boss', snap: 5 });
-    },
-  );
-
-  it.each<[string, number[], string | undefined]>([
-    ['default', [0, 120, 240], '3×120°'],
-    ['turned', [15, 135, 255], '3×120°'],
-    ['turned past zero, any order', [350, 110, 230], '3×120°'],
-    ['turned by a fraction', [33.333, 153.333, 273.333], '3×120°'],
-    ['turned 4 points', [45, 135, 225, 315], '4×90°'],
-    ['turned arc', [270, 0, 90], 'Oblúk 180°'],
-    ['one point moved', [0, 120, 245], undefined],
-    ['half a degree off', [0, 90.5, 180, 270], undefined],
-    ['five points', [0, 72, 144, 216, 288], undefined],
-  ])('recognizes the preset by spacing: %s', (_name, input, label) => {
-    const points = input.map((angleDeg, i) => ({
-      id: `p${i + 1}`,
-      angleDeg,
-      angleDraft: null,
-      reading: '',
-    }));
-    expect(findPreset(points)?.label).toBe(label);
-  });
-
-  it('ignores a tap on the preset that is already selected, even when turned', () => {
-    const turned = run(
-      measured,
-      { type: 'dragAngle', id: 'p1', angleDeg: 15 },
-      { type: 'dragAngle', id: 'p2', angleDeg: 135 },
-      { type: 'dragAngle', id: 'p3', angleDeg: 255 },
-    );
-    expect(run(turned, { type: 'applyPreset', angles: [0, 120, 240] })).toBe(turned);
-    // Clearing is the way back to the unturned angles.
-    expect(isDefaultState(turned)).toBe(false);
-    expect(angles(run(turned, { type: 'clear' }))).toEqual([0, 120, 240]);
-  });
-
-  it('clear resets points, mode and snap', () => {
+describe('clear', () => {
+  it('restores the starting state: 3 empty points at 0, 120 and 240 in a hole', () => {
     const state = run(
       measured,
       { type: 'setMode', mode: 'boss' },
-      { type: 'setSnap', snap: null },
+      { type: 'dragAngle', id: 'p1', angleDeg: 15 },
+      { type: 'addPoint' },
+      { type: 'addPoint' },
       { type: 'clear' },
     );
     expect(state).toEqual(createDefaultState());
+    expect(angles(state)).toEqual([0, 120, 240]);
+    expect(readings(state)).toEqual(['', '', '']);
+    expect(state.mode).toBe('hole');
   });
 
   it('knows when there is nothing to clear', () => {
@@ -137,7 +90,6 @@ describe('presets and clear', () => {
       { type: 'dragAngle', id: 'p1', angleDeg: 15 },
       { type: 'addPoint' },
       { type: 'setMode', mode: 'boss' },
-      { type: 'setSnap', snap: null },
     ];
     for (const change of changes) expect(isDefaultState(run(initial, change))).toBe(false);
   });
@@ -154,6 +106,19 @@ describe('typing', () => {
     expect(typing.points[0]).toMatchObject({ angleDraft: '-30', angleDeg: 330 });
     const done = run(typing, { type: 'commitAngle', id: 'p1' });
     expect(done.points[0]).toMatchObject({ angleDraft: null, angleDeg: 330 });
+  });
+
+  it.each([
+    ['2.5', 2.5],
+    ['37,2', 37.2],
+    ['359.999', 359.999],
+  ])('keeps the typed angle %s without rounding it to the drag step', (text, angleDeg) => {
+    const state = run(
+      measured,
+      { type: 'typeAngle', id: 'p2', text },
+      { type: 'commitAngle', id: 'p2' },
+    );
+    expect(state.points[1]).toMatchObject({ angleDraft: null, angleDeg });
   });
 
   it('gives no result while an angle is unfinished, then restores the last valid one', () => {
@@ -215,6 +180,10 @@ describe('parseStored', () => {
     expect(parseStored(JSON.parse(JSON.stringify(toStored(measured))))).toEqual(measured);
   });
 
+  it.each([5, 15, null])('still loads measurements saved with the old drag step %s', (snap) => {
+    expect(parseStored(stored({ snap }))).toEqual(measured);
+  });
+
   it('keeps unfinished text instead of throwing away the measurement', () => {
     const state = run(measured, { type: 'setReading', id: 'p1', text: '-' });
     expect(parseStored(toStored(state))).toEqual(state);
@@ -226,8 +195,6 @@ describe('parseStored', () => {
     ['an array', []],
     ['an empty object', {}],
     ['unknown mode', stored({ mode: 'slot' })],
-    ['unknown snap', stored({ snap: 7 })],
-    ['missing snap', stored({ snap: undefined })],
     ['points not an array', stored({ points: { length: 3 } })],
     ['too few points', stored({ points: [point, point] })],
     ['too many points', stored({ points: Array(13).fill(point) })],

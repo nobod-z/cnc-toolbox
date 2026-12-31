@@ -34,8 +34,8 @@ Only `centering` is registered so far:
 |---|---|
 | `math.ts` | Solver and `formatMm`; see "Centering math" |
 | `shift.ts` | Shift as displayed: magnitude and direction |
-| `input.ts` | Parsing typed numbers, angle normalization, drag snapping |
-| `state.ts` | State, reducer, presets, stored-state validation, call into the solver |
+| `input.ts` | Parsing typed numbers, angle normalization, 5° drag step |
+| `state.ts` | State, reducer, stored-state validation, call into the solver |
 | `hold.ts` | Timer behind the 2 s hold |
 | `keys.ts` | Text editing done by the on-screen keypad |
 | `CenteringModule.tsx` | Wires state, persistence and layout; the other `.tsx` files are its parts |
@@ -65,7 +65,7 @@ Vitest runs in plain Node. A test that needs a DOM, such as `HoldButton.test.ts`
 
 App code reaches `localStorage` only through `readStored` and `writeStored` in `src/shared/storage.ts`. The one exception is an inline script in `index.html`, which reads the theme key to set the theme before first paint.
 
-- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1` and `cnc-helper.centering.v1` (points as angle and typed reading, mode, snap). The prefix matters because sites on one origin share storage. It keeps the old project name `cnc-helper` on purpose: renaming it would orphan saved data.
+- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1` and `cnc-helper.centering.v1` (points as angle and typed reading, mode; a `snap` field from older versions is ignored). The prefix matters because sites on one origin share storage. It keeps the old project name `cnc-helper` on purpose: renaming it would orphan saved data.
 - Values are JSON. The caller passes a `parse` function that validates the value or returns `undefined`.
 - Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory; the centering module also tells the user that measurements are not saved.
 - When the stored shape changes incompatibly, bump `v<N>`. If the old data is worth keeping, read the old key once and convert it.

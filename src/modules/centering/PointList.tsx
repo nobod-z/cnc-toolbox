@@ -33,7 +33,7 @@ interface PointListProps {
   /** Point whose reading is probably wrong. */
   worstId: string | null;
   dispatch: Dispatch<CenteringAction>;
-  /** Mode and presets, shown above the table they apply to. */
+  /** The hole or boss switch, shown above the table it applies to. */
   children: ReactNode;
 }
 

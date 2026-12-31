@@ -9,9 +9,6 @@ const MAX_STORED_READING_LENGTH = 32;
 /** Mirrors the solver's limit for "same probing position"; a test pins the two together. */
 const DUPLICATE_ANGLE_DEG = 0.5;
 
-/** Drag grid in degrees; null means no snapping. */
-export type Snap = 5 | 15 | null;
-
 export interface PointInput {
   id: string;
   /** Last valid angle in [0, 360). */
@@ -25,65 +22,28 @@ export interface PointInput {
 export interface CenteringState {
   points: PointInput[];
   mode: CenteringMode;
-  snap: Snap;
 }
 
-export interface Preset {
-  label: string;
-  angles: readonly number[];
-}
+/** Three points evenly around the circle: the fewest the solver accepts. */
+const START_ANGLES = [0, 120, 240];
 
-export const PRESETS: readonly Preset[] = [
-  { label: '3×120°', angles: [0, 120, 240] },
-  { label: '4×90°', angles: [0, 90, 180, 270] },
-  { label: 'Oblúk 180°', angles: [0, 90, 180] },
-];
-
-function pointsAt(angles: readonly number[]): PointInput[] {
-  return angles.map((angleDeg, i) => ({
-    id: `p${i + 1}`,
-    angleDeg,
-    angleDraft: null,
-    reading: '',
-  }));
-}
-
+/** What the module opens with and what clearing returns to. */
 export function createDefaultState(): CenteringState {
-  return { points: pointsAt([0, 120, 240]), mode: 'hole', snap: 15 };
-}
-
-/** Angles are kept to a thousandth of a degree, so sums of gaps may drift by a few of them. */
-const SPACING_TOLERANCE_DEG = 0.005;
-
-/** Gaps between neighboring angles all the way around, starting at the smallest angle. */
-function gapsOf(angles: readonly number[]): number[] {
-  const sorted = [...angles].sort((a, b) => a - b);
-  return sorted.map((angle, i) => (sorted[i + 1] ?? sorted[0]! + 360) - angle);
-}
-
-/** Compares spacing only: a layout turned as a whole is still the same preset. */
-export function matchesSpacing(angles: readonly number[], preset: readonly number[]): boolean {
-  if (angles.length !== preset.length) return false;
-  const gaps = gapsOf(angles);
-  const wanted = gapsOf(preset);
-  return wanted.some((_, turn) =>
-    gaps.every(
-      (gap, i) => Math.abs(gap - wanted[(i + turn) % wanted.length]!) < SPACING_TOLERANCE_DEG,
-    ),
-  );
-}
-
-/** The preset the points form in any rotation, or null for a custom layout. */
-export function findPreset(points: readonly PointInput[]): Preset | null {
-  const angles = points.map((point) => point.angleDeg);
-  return PRESETS.find((preset) => matchesSpacing(angles, preset.angles)) ?? null;
+  return {
+    points: START_ANGLES.map((angleDeg, i) => ({
+      id: `p${i + 1}`,
+      angleDeg,
+      angleDraft: null,
+      reading: '',
+    })),
+    mode: 'hole',
+  };
 }
 
 export function isDefaultState(state: CenteringState): boolean {
   const initial = createDefaultState();
   return (
     state.mode === initial.mode &&
-    state.snap === initial.snap &&
     state.points.length === initial.points.length &&
     state.points.every(
       (point, i) =>
@@ -117,9 +77,7 @@ export type CenteringAction =
   | { type: 'dragAngle'; id: string; angleDeg: number }
   | { type: 'addPoint' }
   | { type: 'removePoint'; id: string }
-  | { type: 'applyPreset'; angles: readonly number[] }
   | { type: 'setMode'; mode: CenteringMode }
-  | { type: 'setSnap'; snap: Snap }
   | { type: 'clear' };
 
 function updatePoint(
@@ -178,22 +136,8 @@ export function centeringReducer(state: CenteringState, action: CenteringAction)
     case 'removePoint':
       if (state.points.length <= MIN_POINTS) return state;
       return { ...state, points: state.points.filter((point) => point.id !== action.id) };
-    case 'applyPreset':
-      // Already selected, perhaps turned: a stray tap must not cost the readings.
-      if (
-        matchesSpacing(
-          state.points.map((point) => point.angleDeg),
-          action.angles,
-        )
-      ) {
-        return state;
-      }
-      // Old readings belong to the old angles, so they never survive a preset.
-      return { ...state, points: pointsAt(action.angles) };
     case 'setMode':
       return { ...state, mode: action.mode };
-    case 'setSnap':
-      return { ...state, snap: action.snap };
     case 'clear':
       return createDefaultState();
   }
@@ -230,7 +174,6 @@ export function toStored(state: CenteringState): unknown {
   return {
     points: state.points.map(({ angleDeg, reading }) => ({ angleDeg, reading })),
     mode: state.mode,
-    snap: state.snap,
   };
 }
 
@@ -241,9 +184,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Stored data is untrusted: anything unexpected rejects the whole value. */
 export function parseStored(value: unknown): CenteringState | undefined {
   if (!isRecord(value)) return undefined;
-  const { points, mode, snap } = value;
+  // Older versions also stored "snap"; it is ignored so their measurements still load.
+  const { points, mode } = value;
   if (mode !== 'hole' && mode !== 'boss') return undefined;
-  if (snap !== 5 && snap !== 15 && snap !== null) return undefined;
   if (!Array.isArray(points)) return undefined;
   if (points.length < MIN_POINTS || points.length > MAX_POINTS) return undefined;
 
@@ -256,5 +199,5 @@ export function parseStored(value: unknown): CenteringState | undefined {
     if (typeof reading !== 'string' || reading.length > MAX_STORED_READING_LENGTH) return undefined;
     parsed.push({ id: `p${parsed.length + 1}`, angleDeg, angleDraft: null, reading });
   }
-  return { points: parsed, mode, snap };
+  return { points: parsed, mode };
 }

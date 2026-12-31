@@ -13,14 +13,11 @@ import { Segmented } from './Segmented';
 import {
   centeringReducer,
   createDefaultState,
-  findPreset,
   isDefaultState,
   parseStored,
-  PRESETS,
   solveState,
   STORAGE_KEY,
   toStored,
-  type Snap,
 } from './state';
 import { StatusMessage } from './StatusMessage';
 import { useFoldForDial, useScrolledAway } from './useDock';
@@ -28,12 +25,6 @@ import { useFoldForDial, useScrolledAway } from './useDock';
 const MODES: readonly { value: CenteringMode; label: string }[] = [
   { value: 'hole', label: 'Diera' },
   { value: 'boss', label: 'Čap' },
-];
-
-const SNAPS: readonly { value: Snap; label: string }[] = [
-  { value: 5, label: '5°' },
-  { value: 15, label: '15°' },
-  { value: null, label: 'Voľne' },
 ];
 
 export function CenteringModule() {
@@ -59,7 +50,6 @@ export function CenteringModule() {
 
   const result = solveState(state);
   const fit = result.ok ? assessFit(result) : null;
-  const preset = findPreset(state.points);
   // The keypad always has a target: the chosen point, or the first one.
   const activeIndex = Math.max(
     0,
@@ -120,25 +110,6 @@ export function CenteringModule() {
             value={state.mode}
             onChange={(mode) => dispatch({ type: 'setMode', mode })}
           />
-          <div className="ctr-presets" role="group" aria-label="Rýchle rozloženie, vymaže odchýlky">
-            {PRESETS.map((option) => (
-              <button
-                key={option.label}
-                type="button"
-                className="ctr-option"
-                aria-pressed={option === preset}
-                onClick={() => dispatch({ type: 'applyPreset', angles: option.angles })}
-              >
-                {option.label}
-              </button>
-            ))}
-            {/* States a fact, so it is no button: there is nothing to apply. */}
-            {!preset && (
-              <span className="ctr-option" data-selected>
-                Vlastné
-              </span>
-            )}
-          </div>
         </PointList>
         <Keypad
           point={active}
@@ -160,7 +131,6 @@ export function CenteringModule() {
           <Dial
             points={state.points}
             activeId={active.id}
-            snap={state.snap}
             result={result.ok ? result : null}
             onSelect={(id) => activate(id, 'reading')}
             onDrag={(id, angleDeg) => {
@@ -170,12 +140,6 @@ export function CenteringModule() {
           />
         </div>
         <div className="ctr-tools">
-          <Segmented
-            label="Krok pri ťahaní"
-            options={SNAPS}
-            value={state.snap}
-            onChange={(snap) => dispatch({ type: 'setSnap', snap })}
-          />
           <Legend />
           <HoldButton
             label="Vymazať"

@@ -1,10 +1,8 @@
 import type { Dispatch, MouseEvent } from 'react';
-import { normalizeAngle } from './input';
+import { ANGLE_STEP_DEG, normalizeAngle } from './input';
 import { appendKey, eraseKey, KEYS } from './keys';
 import type { Field } from './PointList';
 import type { CenteringAction, PointInput } from './state';
-
-const ANGLE_STEP = 5;
 
 /** Keeps focus where it is, so a hardware keyboard can carry on in the same field. */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
@@ -100,20 +98,20 @@ export function Keypad({
           <button
             type="button"
             className="ctr-key"
-            aria-label={`Zmenšiť uhol o ${ANGLE_STEP} stupňov`}
+            aria-label={`Zmenšiť uhol o ${ANGLE_STEP_DEG} stupňov`}
             disabled={!isAngle}
-            onClick={() => turn(-ANGLE_STEP)}
+            onClick={() => turn(-ANGLE_STEP_DEG)}
           >
-            −{ANGLE_STEP}°
+            −{ANGLE_STEP_DEG}°
           </button>
           <button
             type="button"
             className="ctr-key"
-            aria-label={`Zväčšiť uhol o ${ANGLE_STEP} stupňov`}
+            aria-label={`Zväčšiť uhol o ${ANGLE_STEP_DEG} stupňov`}
             disabled={!isAngle}
-            onClick={() => turn(ANGLE_STEP)}
+            onClick={() => turn(ANGLE_STEP_DEG)}
           >
-            +{ANGLE_STEP}°
+            +{ANGLE_STEP_DEG}°
           </button>
           <button type="button" className="ctr-key ctr-next" onClick={onNext}>
             Ďalší bod

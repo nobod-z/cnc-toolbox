@@ -14,7 +14,7 @@ function stateOf(mode: CenteringState['mode'], ...pairs: [number, string][]): Ce
     angleDraft: null,
     reading,
   }));
-  return { points, mode, snap: 15 };
+  return { points, mode };
 }
 
 /** Visible text of the result panel, without tags. */
@@ -32,7 +32,6 @@ function dial(state: CenteringState): string {
     createElement(Dial, {
       points: state.points,
       activeId: 'p1',
-      snap: state.snap,
       result: result.ok ? result : null,
       onSelect: () => {},
       onDrag: () => {},
@@ -199,7 +198,6 @@ describe('CenteringModule', () => {
   it('renders defaults when storage is unavailable', () => {
     const html = renderToStaticMarkup(createElement(CenteringModule));
     expect(html).not.toContain('placeholder');
-    expect(html).not.toContain('Vlastné');
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain('Podržte 2 s pre vymazanie');
     for (const copy of ['Diera', 'Čap', 'Odchýlka (µm)', 'Posun vretena', 'Veľkosť', 'Smer', 'Vymazať']) {

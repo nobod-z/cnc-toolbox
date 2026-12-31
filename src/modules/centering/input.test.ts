@@ -58,15 +58,15 @@ describe('angles', () => {
     expect(parseAngle('')).toBeNull();
   });
 
-  it.each<[number, number | null, number]>([
-    [37, 15, 30],
-    [38, 15, 45],
-    [37, 5, 35],
-    [353, 15, 0],
-    [-8, 15, 345],
-    [37.26, null, 37.3],
-  ])('snaps %d with step %s to %d', (angle, step, expected) => {
-    expect(snapAngle(angle, step)).toBe(expected);
+  it.each<[number, number]>([
+    [37, 35],
+    [38, 40],
+    [357, 355],
+    [358, 0],
+    [-8, 350],
+    [37.26, 35],
+  ])('snaps a dragged %d to %d', (angle, expected) => {
+    expect(snapAngle(angle)).toBe(expected);
   });
 });
 

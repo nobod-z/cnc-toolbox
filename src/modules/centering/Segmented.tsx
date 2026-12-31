@@ -8,7 +8,7 @@ interface SegmentedProps<T> {
 }
 
 /** Native radio buttons drawn as one bar, so arrow keys work without extra code. */
-export function Segmented<T extends string | number | null>({
+export function Segmented<T extends string>({
   label,
   options,
   value,

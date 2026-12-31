@@ -3,7 +3,7 @@ import { snapAngle } from './input';
 import { ARROW_MAX, ARROW_MIN, MARKER_RING, placeLabel } from './label';
 import type { CenteringSuccess } from './math';
 import { describeShift, type Shift } from './shift';
-import type { PointInput, Snap } from './state';
+import type { PointInput } from './state';
 
 /* All sizes are in viewBox units; the dial is drawn around (0, 0). */
 /** Half width; also the space above the center, which holds the +Y label. */
@@ -78,7 +78,6 @@ function ShiftLabel({
 interface DialProps {
   points: readonly PointInput[];
   activeId: string | null;
-  snap: Snap;
   /** null while there is no valid result; no vector is drawn then. */
   result: CenteringSuccess | null;
   onSelect: (id: string) => void;
@@ -86,7 +85,7 @@ interface DialProps {
 }
 
 /** Table seen from above. The angle inputs are the keyboard alternative to dragging. */
-export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialProps) {
+export function Dial({ points, activeId, result, onSelect, onDrag }: DialProps) {
   const drag = useRef<{
     pointerId: number;
     id: string;
@@ -153,7 +152,7 @@ export function Dial({ points, activeId, snap, result, onSelect, onDrag }: DialP
     // At the very center the direction has no meaning.
     if (!position || Math.hypot(position.x, position.y) < 1) return;
     const angleDeg = (Math.atan2(position.y, position.x) * 180) / Math.PI;
-    onDrag(current.id, snapAngle(angleDeg, snap));
+    onDrag(current.id, snapAngle(angleDeg));
   };
 
   const endDrag = (event: PointerEvent<SVGSVGElement>) => {
