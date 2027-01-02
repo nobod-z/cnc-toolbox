@@ -17,12 +17,13 @@
 - When Playwright is available, verify the running frontend, console errors and network requests.
 
 ## UI
-- Follow `@docs/ui.md`: its character, its 1–2 accent placements, its 1 signature product detail.
+- `@docs/ui.md` is the source of truth for UI: read it before any UI change. Use the blue accent only in the five places it lists.
 - No Tailwind, UI frameworks or chart libraries.
 - No purple gradients, gratuitous glow, glossy blobs, uneven spacing, hype copy, or emoji replacing icons or labels.
 - No decorative illustrations over real data or controls.
 - Before editing existing UI, list concrete issues with their locations; do not redesign working screens.
 - Refine in this order: spacing -> colors -> icons -> copy -> typography -> layout -> details -> visuals -> motion.
+- Check UI changes in both themes at 320x568, 375x667, 390x800 and 1440x900, as described in `@docs/ui.md`.
 
 ## Git, data and env
 - Keep `.gitignore` covering `.env*`, keys, local DBs, `node_modules` and builds.
