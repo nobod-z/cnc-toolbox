@@ -21,7 +21,7 @@ import {
   toStored,
 } from './state';
 import { StatusMessage } from '../../shared/console/StatusMessage';
-import { useFoldForDial, useScrolledAway } from '../../shared/console/useDock';
+import { useKeypad, useScrolledAway } from '../../shared/console/useDock';
 
 const MODES: readonly { value: CenteringMode; label: string }[] = [
   { value: 'hole', label: 'Diera' },
@@ -35,19 +35,14 @@ export function CenteringModule() {
     id: null,
     field: 'reading',
   });
-  const [folded, setFolded] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLElement>(null);
   const resultGone = useScrolledAway(root, '.ctr-readout');
 
   useEffect(() => {
     // Opening the module alone must not overwrite what is stored.
     if (state !== initial) setSaveFailed(!writeStored(STORAGE_KEY, toStored(state)));
   }, [state, initial]);
-
-  // On short phones the open keypad would cover the dial, so it steps aside.
-  useFoldForDial(stage, folded, () => setFolded(true));
 
   const result = solveState(state);
   const fit = result.ok ? assessFit(result) : null;
@@ -57,6 +52,10 @@ export function CenteringModule() {
     state.points.findIndex((point) => point.id === cell.id),
   );
   const active = state.points[activeIndex]!;
+
+  // An angle typed on the keypad has no blur to finish it.
+  const keypad = useKeypad(() => dispatch({ type: 'commitAngle', id: active.id }));
+  const last = keypad.phone && activeIndex === state.points.length - 1;
 
   const activate = (id: string, field: Field) => {
     // An angle typed on the keypad has no blur to finish it.
@@ -82,7 +81,7 @@ export function CenteringModule() {
   };
 
   return (
-    <div className="ctr" ref={root}>
+    <div className="ctr" ref={root} data-keypad={keypad.room || undefined}>
       {resultGone && <CompactResult result={result} />}
       <div className="ctr-side">
         <ResultPanel state={state} result={result} />
@@ -96,11 +95,12 @@ export function CenteringModule() {
         <PointList
           state={state}
           activeId={active.id}
-          activeField={cell.field}
+          activeField={keypad.open ? cell.field : null}
           onActivate={(id, field) => {
             activate(id, field);
-            setFolded(false);
+            keypad.show();
           }}
+          onPick={(id) => activate(id, 'reading')}
           residuals={result.ok ? result.residuals : null}
           worstId={fit?.worstId ?? null}
           dispatch={dispatch}
@@ -116,15 +116,16 @@ export function CenteringModule() {
           point={active}
           number={activeIndex + 1}
           field={cell.field}
-          folded={folded}
-          onFold={setFolded}
-          onNext={selectNext}
+          open={keypad.open}
+          onClose={keypad.close}
+          last={last}
+          onNext={last ? keypad.close : selectNext}
           onEdit={() => reveal(active.id)}
           dispatch={dispatch}
         />
       </div>
 
-      <section ref={stage} className="ctr-stage" aria-labelledby="ctr-dial-title">
+      <section className="ctr-stage" aria-labelledby="ctr-dial-title">
         <h2 id="ctr-dial-title" className="ctr-hidden">
           Rozloženie bodov
         </h2>

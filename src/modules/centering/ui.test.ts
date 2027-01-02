@@ -215,8 +215,8 @@ describe('CenteringModule', () => {
 
 describe('keypad, dock and legend', () => {
   let root: Root;
-  /** Whether the keypad is docked, i.e. the screen is narrow and not too low. */
-  let docked: boolean;
+  /** Whether the window is phone wide. */
+  let phone: boolean;
   let onIntersect: (isIntersecting: boolean, top: number) => void;
 
   const find = <T extends Element = HTMLElement>(selector: string): T => {
@@ -235,18 +235,20 @@ describe('keypad, dock and legend', () => {
   const cell = (name: string) => find<HTMLInputElement>(`[data-cell="${name}"]`);
   const tap = (name: string) => act(() => cell(name).click());
   const title = () => find('#ctr-keypad-title').textContent;
-  const isFolded = () => find('.ctr-keypad').hasAttribute('data-folded');
-  const set = (name: 'scrollY' | 'innerHeight', value: number) =>
-    Object.defineProperty(window, name, { value, configurable: true, writable: true });
-  /** Scrolls the page to y; the dial section starts 500px down and is 380px high. */
-  const scroll = (y: number) => {
-    set('scrollY', y);
-    act(() => void window.dispatchEvent(new Event('scroll')));
-  };
-
+  const isOpen = () => find('.ctr-keypad').hasAttribute('data-open');
+  const outlined = () =>
+    [...document.querySelectorAll('.ctr-cell[data-active] input')].map((input) =>
+      input.getAttribute('data-cell'),
+    );
+  const tapOn = (selector: string) =>
+    ['pointerdown', 'pointerup'].forEach((type) =>
+      act(() => void find(selector).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1 }))),
+    );
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    vi.stubGlobal('matchMedia', () => ({ matches: docked }));
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width') ? phone : !phone,
+    }));
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -260,19 +262,11 @@ describe('keypad, dock and legend', () => {
     );
     Element.prototype.scrollIntoView = vi.fn();
     localStorage.clear();
-    docked = true;
-    set('scrollY', 0);
-    set('innerHeight', 667);
+    phone = true;
     const container = document.createElement('div');
     document.body.replaceChildren(container);
     root = createRoot(container);
     act(() => root.render(createElement(CenteringModule)));
-    vi.spyOn(find('.ctr-stage'), 'getBoundingClientRect').mockImplementation(
-      () => new DOMRect(0, 500 - window.scrollY, 375, 380),
-    );
-    vi.spyOn(find('.ctr-keypad'), 'getBoundingClientRect').mockImplementation(
-      () => new DOMRect(0, 0, 375, 232),
-    );
   });
 
   afterEach(() => {
@@ -282,6 +276,7 @@ describe('keypad, dock and legend', () => {
   });
 
   it('starts on the first reading, where the angle keys are off', () => {
+    tap('p1-reading');
     expect(title()).toBe('Bod 1 · odchýlka');
     expect(key('Zmenšiť uhol o 5 stupňov').disabled).toBe(true);
     expect(key('Zväčšiť uhol o 5 stupňov').disabled).toBe(true);
@@ -299,58 +294,55 @@ describe('keypad, dock and legend', () => {
     expect(cell('p2-angle').value).toBe('42.2');
   });
 
+  it('starts closed on a phone, with no cell outlined', () => {
+    expect(isOpen()).toBe(false);
+    expect(find('.ctr-keypad').hasAttribute('inert')).toBe(true);
+    expect(outlined()).toEqual([]);
+    expect(find('.ctr').hasAttribute('data-keypad')).toBe(false);
+  });
+
   it('outlines exactly one cell and moves down the same column', () => {
-    const outlined = () =>
-      [...document.querySelectorAll('.ctr-cell[data-active] input')].map((input) =>
-        input.getAttribute('data-cell'),
-      );
-    tap('p2-angle');
+    tap('p1-angle');
+    press('Ďalší bod');
+    expect(outlined()).toEqual(['p2-angle']);
     press('Ďalší bod');
     expect(outlined()).toEqual(['p3-angle']);
+    expect(isOpen()).toBe(true);
+  });
+
+  it.each(['angle', 'reading'])('ends the %s column with Hotovo, which closes', (column) => {
+    tap(`p3-${column}`);
+    press('Hotovo');
+    expect(isOpen()).toBe(false);
+    expect(outlined()).toEqual([]);
+  });
+
+  it('keeps cycling on a desktop, where the keypad is always there', () => {
+    act(() => root.unmount());
+    phone = false;
+    root = createRoot(document.body.firstElementChild!);
+    act(() => root.render(createElement(CenteringModule)));
+    expect(isOpen()).toBe(true);
+    expect(outlined()).toEqual(['p1-reading']);
+    tap('p3-reading');
     press('Ďalší bod');
-    expect(outlined()).toEqual(['p1-angle']);
+    expect(outlined()).toEqual(['p1-reading']);
   });
 
-  it('folds and unfolds by its button and unfolds on a tap in a field', () => {
-    const hide = key('Skryť klávesnicu');
-    expect(hide.getAttribute('aria-expanded')).toBe('true');
-    expect(hide.getAttribute('aria-controls')).toBe(find('.ctr-pad').id);
-    press('Skryť klávesnicu');
-    expect(isFolded()).toBe(true);
-    expect(key('Zobraziť klávesnicu').getAttribute('aria-expanded')).toBe('false');
-    tap('p3-reading');
-    expect(isFolded()).toBe(false);
-    expect(title()).toBe('Bod 3 · odchýlka');
+  it('does not open for the point number, the mode, a dial tap or clearing', () => {
+    act(() => find('[aria-label="Vybrať bod 2"]').click());
+    act(() => find<HTMLInputElement>('.ctr-segmented input:not(:checked)').click());
+    tapOn('.ctr-dial');
+    expect(isOpen()).toBe(false);
+    expect(title()).toBe('Bod 2 · odchýlka');
   });
 
-  it('folds on the way to the dial, also after a field near the dial reopened it', () => {
-    scroll(100);
-    expect(isFolded()).toBe(false);
-    scroll(300);
-    expect(isFolded()).toBe(true);
-    tap('p3-reading');
-    press('5');
-    scroll(310);
-    expect(isFolded()).toBe(false);
-    scroll(340);
-    expect(isFolded()).toBe(true);
-  });
-
-  it('does not fold when scrolling back up from the dial', () => {
-    scroll(300);
-    press('Zobraziť klávesnicu');
-    scroll(250);
-    expect(isFolded()).toBe(false);
-  });
-
-  it.each([
-    ['dial and keypad both fit', 800, true],
-    ['the keypad is not docked', 667, false],
-  ])('stays open when %s', (_name, height, isDocked) => {
-    set('innerHeight', height);
-    docked = isDocked;
-    scroll(300);
-    expect(isFolded()).toBe(false);
+  it('closes on a tap elsewhere and finishes an angle typed on the keypad', () => {
+    tap('p2-angle');
+    press('3', '7', 'Desatinná bodka');
+    tapOn('.ctr-add');
+    expect(isOpen()).toBe(false);
+    expect(cell('p2-angle').value).toBe('37');
   });
 
   it('shows the compact result only while the full one is scrolled away', () => {

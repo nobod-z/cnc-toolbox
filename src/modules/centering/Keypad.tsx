@@ -9,9 +9,10 @@ interface KeypadProps {
   point: PointInput;
   number: number;
   field: Field;
-  /** Phones only: the keys are folded away and just the bar remains. */
-  folded: boolean;
-  onFold: (folded: boolean) => void;
+  open: boolean;
+  onClose: () => void;
+  /** Phones only: the last point of the column, where "next" becomes done. */
+  last: boolean;
   onNext: () => void;
   /** Called when a key other than "next" is pressed. */
   onEdit: () => void;
@@ -23,8 +24,9 @@ export function Keypad({
   point,
   number,
   field,
-  folded,
-  onFold,
+  open,
+  onClose,
+  last,
   onNext,
   onEdit,
   dispatch,
@@ -42,8 +44,8 @@ export function Keypad({
   return (
     <ConsoleKeypad
       title={`Bod ${number} · ${isAngle ? 'uhol' : 'odchýlka'}`}
-      folded={folded}
-      onFold={onFold}
+      open={open}
+      onClose={onClose}
       signDisabled={isAngle}
       stepDisabled={!isAngle}
       onKey={(key) => setText(appendKey(typed, key))}
@@ -54,7 +56,7 @@ export function Keypad({
       onStep={(step) =>
         edit({ type: 'dragAngle', id: point.id, angleDeg: normalizeAngle(point.angleDeg + step) })
       }
-      nextLabel="Ďalší bod"
+      nextLabel={last ? 'Hotovo' : 'Ďalší bod'}
       onNext={onNext}
     />
   );

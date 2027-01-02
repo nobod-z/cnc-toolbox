@@ -18,7 +18,8 @@ const LABELS: Record<Field, string> = {
 
 interface FieldsProps {
   state: PcdState;
-  activeField: Field;
+  /** null while the keypad is closed; no field is outlined then. */
+  activeField: Field | null;
   invalid: readonly Field[];
   onMode: (mode: PcdMode) => void;
   onActivate: (field: Field) => void;

@@ -8,9 +8,10 @@ const keepFocus = (event: MouseEvent) => event.preventDefault();
 interface KeypadProps {
   /** Names the field being typed into. */
   title: string;
-  /** Phones only: the keys are folded away and just the bar remains. */
-  folded: boolean;
-  onFold: (folded: boolean) => void;
+  /** False only on phones, where the keypad then waits below the screen. */
+  open: boolean;
+  /** Phones only. */
+  onClose: () => void;
   /** Keys that make no sense for the field. */
   signDisabled: boolean;
   pointDisabled?: boolean;
@@ -27,8 +28,8 @@ interface KeypadProps {
 /** Types into the active field. Laid out like the pad on a machine control. */
 export function Keypad({
   title,
-  folded,
-  onFold,
+  open,
+  onClose,
   signDisabled,
   pointDisabled = false,
   stepDisabled,
@@ -42,26 +43,21 @@ export function Keypad({
   return (
     <section
       className="ctr-keypad"
-      data-folded={folded || undefined}
+      data-open={open || undefined}
+      inert={!open}
       aria-labelledby="ctr-keypad-title"
+      onMouseDown={keepFocus}
     >
       <div className="ctr-keypad-bar">
         <h2 id="ctr-keypad-title">{title}</h2>
-        <button
-          type="button"
-          className="ctr-button"
-          aria-expanded={!folded}
-          aria-controls="ctr-pad"
-          onMouseDown={keepFocus}
-          onClick={() => onFold(!folded)}
-        >
-          {folded ? 'Zobraziť klávesnicu' : 'Skryť klávesnicu'}
+        <button type="button" className="ctr-button" onClick={onClose}>
+          Skryť klávesnicu
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={folded ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+            <path d="M6 9l6 6 6-6" />
           </svg>
         </button>
       </div>
-      <div id="ctr-pad" className="ctr-pad" onMouseDown={keepFocus}>
+      <div className="ctr-pad">
         <div className="ctr-keys">
           {KEYS.map((key) => (
             <button

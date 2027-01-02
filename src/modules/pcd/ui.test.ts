@@ -82,7 +82,9 @@ function clickDial(x: number, y: number) {
 beforeEach(() => {
   wide = false;
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.stubGlobal('matchMedia', () => ({ matches: wide }));
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width') ? !wide : wide,
+  }));
   // One CSS pixel is one dial unit here.
   vi.stubGlobal(
     'DOMPoint',
@@ -503,6 +505,7 @@ describe('keypad', () => {
   });
 
   it('steps through the visible fields only', () => {
+    wide = true;
     open();
     const names = Array.from({ length: 5 }, () => {
       press('Ďalšie pole');
@@ -535,6 +538,79 @@ describe('keypad', () => {
     ]);
     tap('startAngleDeg');
     expect(disabled()).toEqual([]);
+  });
+});
+
+describe('keypad on a phone', () => {
+  const isOpen = () => find('.ctr-keypad').hasAttribute('data-open');
+  const outlined = () => all('.pcd-field[data-active]').map((f) => f.getAttribute('data-field'));
+  const tapOn = (selector: string) =>
+    ['pointerdown', 'pointerup'].forEach((type) =>
+      act(() => void find(selector).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1 }))),
+    );
+
+  it('starts closed, with no field outlined', () => {
+    open();
+    expect(isOpen()).toBe(false);
+    expect(outlined()).toEqual([]);
+  });
+
+  it('is there from the start on a desktop', () => {
+    wide = true;
+    open();
+    expect(isOpen()).toBe(true);
+    expect(outlined()).toEqual(['diameterMm']);
+  });
+
+  it('stays closed for the dial, the table, done marks, the mode and the hint', () => {
+    SVGElement.prototype.setPointerCapture = vi.fn();
+    open({ diameterMm: '100', count: '4' });
+    clickDial(0, 120);
+    ['pointerdown', 'pointermove', 'pointerup'].forEach((type, i) =>
+      act(
+        () =>
+          void find('.ctr-dial').dispatchEvent(
+            new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX: i ? 0 : 120, clientY: i ? -120 : 0 }),
+          ),
+      ),
+    );
+    expect(field('startAngleDeg').value).toBe('90');
+    act(() => find('[aria-label="Vybrať dieru 3"]').click());
+    act(() => rowMark(1).click());
+    act(() => markButton().click());
+    mode('Oblúk');
+    expect(isOpen()).toBe(false);
+    expect(outlined()).toEqual([]);
+  });
+
+  it('closes on a tap on the dial or a button and drops the outline', () => {
+    open({ diameterMm: '100' });
+    for (const target of ['.ctr-dial', '.pcd-mark button', '.ctr-hold-button']) {
+      tap('count');
+      expect(isOpen()).toBe(true);
+      tapOn(target);
+      expect(isOpen()).toBe(false);
+      expect(outlined()).toEqual([]);
+    }
+  });
+
+  it('replaces the value again after reopening', () => {
+    open();
+    tap('count');
+    press('1');
+    tapOn('.ctr-dial');
+    tap('count');
+    press('8');
+    expect(field('count').value).toBe('8');
+  });
+
+  it.each(['circle', 'arc'] as const)('ends at Y0 with Hotovo on a %s', (kind) => {
+    open({ mode: kind });
+    tap('centerXMm');
+    press('Ďalšie pole');
+    expect(outlined()).toEqual(['centerYMm']);
+    press('Hotovo');
+    expect(isOpen()).toBe(false);
   });
 });
 

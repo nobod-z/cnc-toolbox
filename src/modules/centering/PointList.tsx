@@ -26,8 +26,12 @@ function formatError(residualUm: number): string {
 interface PointListProps {
   state: CenteringState;
   activeId: string;
-  activeField: Field;
+  /** null while the keypad is closed; no cell is outlined then. */
+  activeField: Field | null;
+  /** A tap or focus in a cell. */
   onActivate: (id: string, field: Field) => void;
+  /** The point number: chooses the point without opening the keypad. */
+  onPick: (id: string) => void;
   /** Error of each point against the fitted circle, once there is a result. */
   residuals: readonly PointResidual[] | null;
   /** Point whose reading is probably wrong. */
@@ -42,6 +46,7 @@ export function PointList({
   activeId,
   activeField,
   onActivate,
+  onPick,
   residuals,
   worstId,
   dispatch,
@@ -97,7 +102,7 @@ export function PointList({
                     className="ctr-point-number"
                     aria-label={`Vybrať bod ${number}`}
                     aria-pressed={active}
-                    onClick={() => onActivate(point.id, 'reading')}
+                    onClick={() => onPick(point.id)}
                   >
                     {number}
                   </button>

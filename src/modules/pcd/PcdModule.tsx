@@ -6,7 +6,7 @@ import { createHoldTimer } from '../../shared/console/hold';
 import { appendKey, eraseKey } from '../../shared/console/keys';
 import { CompactReadout } from '../../shared/console/Readout';
 import { StatusMessage } from '../../shared/console/StatusMessage';
-import { useFoldForDial, useScrolledAway } from '../../shared/console/useDock';
+import { useKeypad, useScrolledAway } from '../../shared/console/useDock';
 import { readStored, writeStored } from '../../shared/storage';
 import { Dial } from './Dial';
 import { DoneIcon } from './DoneIcon';
@@ -44,12 +44,10 @@ export function PcdModule() {
   /** The first key replaces a finished value; appending to 0 would never be wanted. */
   const [replaceNext, setReplaceNext] = useState(true);
   const [chosenHole, setChosenHole] = useState(0);
-  const [folded, setFolded] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [lockHint, setLockHint] = useState(false);
   const [hintTimer] = useState(() => createHoldTimer(LOCK_HINT_MS));
   const root = useRef<HTMLDivElement>(null);
-  const dial = useRef<HTMLDivElement>(null);
   const resultGone = useScrolledAway(root, '.ctr-readout');
 
   useEffect(() => {
@@ -58,9 +56,6 @@ export function PcdModule() {
   }, [state, initial]);
 
   useEffect(() => () => void hintTimer.cancel(), [hintTimer]);
-
-  // On short phones the open keypad would cover the dial, so it steps aside.
-  useFoldForDial(dial, folded, () => setFolded(true));
 
   const result = solveState(state);
   const { messages, invalid } = assess(state, result);
@@ -73,6 +68,10 @@ export function PcdModule() {
   // The span field disappears with the arc; the keypad still needs a target.
   const field = fields.includes(chosenField) ? chosenField : 'startAngleDeg';
   const isAngle = field === 'startAngleDeg' || field === 'spanDeg';
+
+  // Reopening a finished value replaces it again.
+  const keypad = useKeypad(() => setReplaceNext(true));
+  const last = keypad.phone && field === fields.at(-1);
 
   const activate = (next: Field) => {
     if (next !== field) setReplaceNext(true);
@@ -125,7 +124,7 @@ export function PcdModule() {
   };
 
   return (
-    <div className="ctr pcd" ref={root}>
+    <div className="ctr pcd" ref={root} data-keypad={keypad.room || undefined}>
       {resultGone && <CompactReadout {...axesOf(hole)} />}
       <div className="ctr-side">
         <ResultPanel hole={hole} messages={messages} />
@@ -138,7 +137,7 @@ export function PcdModule() {
         )}
         <Fields
           state={state}
-          activeField={field}
+          activeField={keypad.open ? field : null}
           invalid={invalid}
           onMode={(mode) => {
             setState((current) => changeGeometry(current, { mode }));
@@ -147,7 +146,7 @@ export function PcdModule() {
           }}
           onActivate={(next) => {
             activate(next);
-            setFolded(false);
+            keypad.show();
           }}
           onType={type}
         />
@@ -160,8 +159,8 @@ export function PcdModule() {
         />
         <Keypad
           title={capitalize(FIELD_NAMES[field])}
-          folded={folded}
-          onFold={setFolded}
+          open={keypad.open}
+          onClose={keypad.close}
           signDisabled={field === 'diameterMm' || field === 'count' || field === 'spanDeg'}
           pointDisabled={field === 'count'}
           stepDisabled={!isAngle}
@@ -172,8 +171,8 @@ export function PcdModule() {
           }}
           onErase={() => press(eraseKey(state[field]))}
           onStep={(step) => press(stepAngle(field, state[field], step), true)}
-          nextLabel="Ďalšie pole"
-          onNext={selectNext}
+          nextLabel={last ? 'Hotovo' : 'Ďalšie pole'}
+          onNext={last ? keypad.close : selectNext}
         />
       </div>
 
@@ -181,7 +180,7 @@ export function PcdModule() {
         <h2 id="pcd-dial-title" className="ctr-hidden">
           Rozloženie dier
         </h2>
-        <div ref={dial} className="ctr-dial-box">
+        <div className="ctr-dial-box">
           <Dial
             state={state}
             holes={holes}

@@ -67,7 +67,7 @@ Inputs are stored exactly as typed. `done` holds the zero-based indices of the d
 | `keys.ts` | Text editing done by the on-screen keypad |
 | `format.ts` | `formatMm`, and `displayMm` with a real minus |
 | `hold.ts`, `HoldButton.tsx` | The 2 s hold |
-| `useDock.ts` | Hooks for the docked phone keypad: when it folds for the dial, when the compact X/Y strip shows |
+| `useDock.ts` | Hooks for the phone keypad: `useKeypad` decides whether it is on screen, `useScrolledAway` when the compact X/Y strip shows |
 | `Keypad.tsx`, `Readout.tsx`, `Segmented.tsx`, `StatusMessage.tsx` | Keypad, large and compact X/Y with the status, mode switch, messages |
 | `console.css` | Layout and styles of the above. A module imports it before its own CSS |
 

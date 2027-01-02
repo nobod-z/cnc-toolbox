@@ -14,7 +14,7 @@ This file is the source of truth for all current and future UI. The app is a cal
   2. the outline of the active field,
   3. the selected marker on the dial: a point in centering, a hole in PCD,
   4. the underline of the selected mode: `Diera` / `Čap`, `Plný kruh` / `Oblúk`,
-  5. the keypad's "next" button, `Ďalší bod` or `Ďalšie pole`, the only filled button on the screen.
+  5. the keypad's "next" button, `Ďalší bod`, `Ďalšie pole` or `Hotovo`, the only filled button on the screen.
 - Everything else stays neutral: X/Y, all other text, the active table row, done marks, the magnitude label beside the arrow, dial lines, and focus rings outside the fields.
 - One signature detail: large X and Y numbers next to a crosshair dial in native SVG.
 - Status never relies on color alone. Pair it with text or a shape.
@@ -74,7 +74,7 @@ Reading, typing and the result stay on one screen. Layouts must work at 320px wi
 
 | Width | Layout |
 |---|---|
-| up to 899px | One column, at most 576px wide: result, inputs, picture, tools. Keypad docked at the bottom |
+| up to 899px | One column, at most 576px wide: result, inputs, picture, tools. Keypad on demand, from the bottom |
 | 900–1199px | Picture left, 400px panel right with result, inputs and keypad |
 | from 1200px | The same with a 480px panel and larger text |
 
@@ -122,7 +122,7 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 
 ## PCD module
 
-**Order.** Phones: result → inputs → dial → done button → table → tools, with the docked keypad. The dial comes before the table, because 24 rows would push it far down. From 900px: dial and tools left; result, inputs, table and keypad in the panel. On screens at least 800px high the result stays at the top of the panel while the table scrolls under it.
+**Order.** Phones: result → inputs → dial → done button → table → tools, with the keypad on demand. The dial comes before the table, because 24 rows would push it far down. From 900px: dial and tools left; result, inputs, table and keypad in the panel. On screens at least 800px high the result stays at the top of the panel while the table scrolls under it.
 
 **Result.** Title `Poloha diery N`, status, X and Y of the selected hole through `displayMm`, then `Uhol` and messages. Same statuses, `–.–––` and no old coordinates, as in centering. If one of X and Y needs the smaller size, both get it; from 1200px that size is 40px here, so that `−1234.567` stays on one line.
 
@@ -168,14 +168,17 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 
 **Tools.** Only `Vymazať`, on the right. From 900px `Diera N hotová` is in the same row, on the left.
 
-## Docked keypad on phones
+## Keypad on phones
 
-Up to 899px wide and from 560px high the keypad is docked (`useDock.ts`, `console.css`; keep their limits equal). On lower screens it scrolls with the page.
+Up to 899px wide, in both orientations, the keypad is hidden until a field is tapped or focused (`useDock.ts`, `console.css`; keep their limits equal). From 900px it is always there with an active field.
 
-- `Skryť klávesnicu` / `Zobraziť klávesnicu` folds it to its bar. Tapping a field unfolds it.
-- Scrolling on to the dial folds it if both do not fit. Typing alone never does.
-- Scrolled to the end, the dial and the tools are clear of the dock, with 8px below the buttons.
-- Anything focused stays visible: controls that can end up behind the dock carry `scroll-margin` with `--dock`. Add new ones to that rule.
+- Closed, it takes no room, no field is outlined and it is `inert`. There is no folded bar.
+- Only a field opens it. The dial, the point number, table buttons, the mode switch, `Hotová`, the theme, the menu and `Vymazať` never do.
+- It closes by `Skryť klávesnicu` on its bar, `Hotovo`, `Escape`, a change of module, or a tap outside the keypad and the fields. The tapped control still does its job. Scrolling and dragging the dial do not close it.
+- `Hotovo` replaces the "next" button on the last field: `Stred Y0` in PCD, the last point of either column in centering.
+- It slides with `translateY` in 150ms; with `prefers-reduced-motion` it just appears. Switching fields moves nothing.
+- A field it would cover is scrolled above it. While it is open, the page has room to scroll its end above it.
+- Controls that can end up behind it carry `scroll-margin` with `--dock`. Add new ones to that rule.
 - Once the full result is scrolled away, a 48px strip with X and Y stays under the top bar. It is a visual copy, hidden from screen readers.
 
 ## Accessibility and motion
@@ -183,7 +186,7 @@ Up to 899px wide and from 560px high the keypad is docked (`useDock.ts`, `consol
 - Everything works by keyboard with a visible 3px focus ring: accent in the fields, `--text` elsewhere, `--bg` inside the filled button.
 - Native controls: `<button>`, `<a>`, `<input>`, radio groups for segmented controls, popovers for menu and legend.
 - Icons are inline stroke SVG, `aria-hidden` next to text, labelled when alone.
-- The only motion is the hold-to-clear fill. Anything else must be functional, brief and respect `prefers-reduced-motion`.
+- The only motions are the hold-to-clear fill and the keypad slide on phones. Anything else must be functional, brief and respect `prefers-reduced-motion`.
 
 ## Writing
 
@@ -209,6 +212,8 @@ Short, plain, factual labels. All user-facing text in Slovak, formal or imperson
 | `Poloha diery N` | Coordinates of hole N |
 | `Diera N hotová`, `Hotová` | Hole N is drilled (`done`) |
 | `Ďalšie pole` | Next field |
+| `Hotovo` | Done: closes the keypad on the last field |
+| `Skryť klávesnicu` | Hide the keypad |
 | `Vymazať` | Clear |
 | `Legenda`, `Zavrieť` | Legend and its close button |
 | `Svetlý režim`, `Tmavý režim` | Theme toggle; names the theme it switches to (accessible label) |
@@ -217,4 +222,4 @@ Short, plain, factual labels. All user-facing text in Slovak, formal or imperson
 
 ## Checking UI changes
 
-`npm run typecheck`, `npm run test`, `npm run build`; both themes at 320 × 568, 375 × 667, 390 × 800 and 1440 × 900 with no overflow or console errors, on phones also scrolled to the end with the keypad open and folded; builds for `/` and `/cnc-toolbox/` work offline.
+`npm run typecheck`, `npm run test`, `npm run build`; both themes at 320 × 568, 375 × 667, 390 × 800 and 1440 × 900 with no overflow or console errors, on phones also scrolled to the end with the keypad open and closed; builds for `/` and `/cnc-toolbox/` work offline.
