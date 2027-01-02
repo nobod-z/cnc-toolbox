@@ -166,6 +166,42 @@
   cursor: pointer;
 }
 
+.pcd-hole[data-movable] {
+  cursor: grab;
+}
+
+.pcd-hole[data-movable]:active {
+  cursor: grabbing;
+}
+
+/* The arc in use is thick; the rest of its circle is lightly dashed. */
+.pcd-dial-rest {
+  stroke-dasharray: 10 3;
+}
+
+.pcd-arc {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 3;
+}
+
+.pcd .ctr-dial-box {
+  position: relative;
+}
+
+/* Lies over the dial, so showing it moves nothing. */
+.pcd-lock-hint {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-1);
+  left: var(--space-3);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+  pointer-events: none;
+}
+
 .pcd-hole-mark,
 .pcd-hole-ring {
   fill: var(--bg);
@@ -359,6 +395,10 @@
 
   .pcd-field input {
     font-size: 1.375rem;
+  }
+
+  .pcd-lock-hint {
+    font-size: 1rem;
   }
 
   .pcd-holes {

@@ -143,7 +143,19 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 
 **Dial.** The crosshair is the center of the circle, not machine zero, and the drawing is not to scale.
 
-- A tap selects the nearest hole; nothing can be dragged. A tap never scrolls the page on phones. From 900px it scrolls the row into view.
+- A tap selects the nearest hole and never changes an angle. A tap never scrolls the page on phones. From 900px it scrolls the row into view.
+- Dragging snaps to 5°; typed angles are never rounded. A press becomes a drag after 4px. The turn is measured from the press, so the hole does not jump to the finger.
+
+| Mode | Dragged hole | Changes and activates |
+|---|---|---|
+| `Plný kruh` | hole 1 or the selected one | `Začiatočný uhol`, 0–355° |
+| `Oblúk` | hole 1 | `Začiatočný uhol`, 0–355°; the whole arc turns |
+| `Oblúk` | the last hole | `Rozsah oblúka`, 5–360° |
+
+- Where two of these are in reach, the selected one wins, else the nearest. A numbered hole that cannot be dragged keeps its own area, so the page scrolls there, as it does anywhere outside a handle.
+- **Lock.** While any hole is done, nothing can be dragged. Trying shows `Ťahanie je zamknuté, máte hotové diery. Ručná zmena uhla zruší ich označenie.` over the bottom of the dial for 5 s, moving nothing. Tapping and typing work as before.
+- Without a result nothing can be dragged.
+- **Arc.** In `Oblúk` the circle from the first hole to the last is a thick muted line, and the rest of it is lightly dashed. Neutral: no accent.
 - Marker size follows the distance to the nearest neighbor (`holes.ts`), so all 24 numbers of a full circle fit. Holes too close together become dots; only the selected one keeps its number.
 - On small screens 24 markers cannot each have a 44px target. The table rows are the full-size alternative.
 

@@ -51,6 +51,7 @@ The result is computed on every render and never stored. Missing or invalid text
 | `math.ts` | Hole coordinates on a circle or an arc; see "PCD math" |
 | `state.ts` | Inputs as text, done marks, defaults, stored-state validation, call into the solver, messages and the 350° warning limit |
 | `holes.ts` | Size, numbering and hit test of the hole markers |
+| `drag.ts` | Dial dragging: which hole moves which input, the pick among overlapping holes, the new text |
 | `angle.ts` | Angle as displayed |
 | `PcdModule.tsx` | Wires state, persistence, selection and layout; the other `.tsx` files are its parts |
 

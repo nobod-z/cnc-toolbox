@@ -343,6 +343,125 @@ describe('done marks', () => {
   });
 });
 
+describe('dragging', () => {
+  // The stubbed dial: one CSS pixel is one unit, centered on (0, 0), y down on screen.
+  const spot = (angleDeg: number) => ({
+    clientX: 120 * Math.cos((angleDeg * Math.PI) / 180),
+    clientY: -120 * Math.sin((angleDeg * Math.PI) / 180),
+  });
+  const send = (type: string, at: { clientX: number; clientY: number }) =>
+    act(
+      () =>
+        void find('.ctr-dial').dispatchEvent(
+          new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, ...at }),
+        ),
+    );
+  /** Presses at the first angle, passes through the rest and lets go. */
+  const drag = (...angles: number[]) => {
+    send('pointerdown', spot(angles[0]!));
+    angles.slice(1).forEach((angle) => send('pointermove', spot(angle)));
+    send('pointerup', spot(angles.at(-1)!));
+    send('click', spot(angles.at(-1)!));
+  };
+  const keypadTitle = () => find('#ctr-keypad-title').textContent;
+  const hint = () => find('.pcd-lock-hint').textContent;
+
+  beforeEach(() => {
+    SVGElement.prototype.setPointerCapture = vi.fn();
+  });
+
+  it('turns the circle in 5 degree steps, across the seam too', () => {
+    open({ diameterMm: '100', count: '4' });
+    drag(0, -8);
+    expect(field('startAngleDeg').value).toBe('350');
+    expect(keypadTitle()).toBe('Začiatočný uhol');
+    drag(350, 370, 383);
+    expect(field('startAngleDeg').value).toBe('25');
+  });
+
+  it('turns the circle by the selected hole and keeps it selected', () => {
+    open({ diameterMm: '100', count: '4' });
+    clickDial(0, 120);
+    drag(90, 112);
+    expect(field('startAngleDeg').value).toBe('20');
+    expect(selectedRow()).toBe('2');
+  });
+
+  it('moves the ends of an arc, never its middle', () => {
+    open({ diameterMm: '100', count: '4', mode: 'arc', spanDeg: '90' });
+    drag(30, 60);
+    expect(field('startAngleDeg').value).toBe('0');
+    drag(90, 150, 211);
+    expect(field('spanDeg').value).toBe('210');
+    expect(keypadTitle()).toBe('Rozsah oblúka');
+    expect(selectedRow()).toBe('4');
+    drag(0, 22);
+    expect(field('startAngleDeg').value).toBe('20');
+    expect(field('spanDeg').value).toBe('210');
+  });
+
+  it('takes a short press as a tap and rounds nothing', () => {
+    open({ diameterMm: '100', count: '4', startAngleDeg: '12.3' });
+    clickDial(-25, 117);
+    expect(selectedRow()).toBe('2');
+    const first = spot(12.3);
+    send('pointerdown', first);
+    send('pointermove', { clientX: first.clientX + 3, clientY: first.clientY });
+    send('pointerup', first);
+    expect(selectedRow()).toBe('1');
+    expect(field('startAngleDeg').value).toBe('12.3');
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('12.3');
+  });
+
+  it('ignores the click that ends a drag, but not the next one', () => {
+    open({ diameterMm: '100', count: '4' });
+    drag(0, 90);
+    expect(selectedRow()).toBe('1');
+    clickDial(-120, 0);
+    expect(selectedRow()).toBe('2');
+  });
+
+  it('locks while a hole is done, and typing still works', () => {
+    vi.useFakeTimers();
+    open({ diameterMm: '100', count: '4', done: [2] });
+    expect(hint()).toBe('');
+    drag(0, 45);
+    expect(hint()).toBe(
+      'Ťahanie je zamknuté, máte hotové diery. Ručná zmena uhla zruší ich označenie.',
+    );
+    expect(field('startAngleDeg').value).toBe('0');
+    expect(keypadTitle()).toBe('Priemer');
+    expectDone('3');
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(hint()).toBe('');
+    clickDial(0, 120);
+    expect(selectedRow()).toBe('2');
+    tap('startAngleDeg');
+    press('5');
+    expect(field('startAngleDeg').value).toBe('5');
+    expectDone();
+  });
+
+  it('has nothing to drag without a result', () => {
+    open();
+    drag(0, 90);
+    expect(field('startAngleDeg').value).toBe('0');
+    expect(hint()).toBe('');
+  });
+
+  it('highlights the arc only on an arc', () => {
+    open({ diameterMm: '100', count: '4' });
+    expect(document.querySelector('.pcd-arc')).toBeNull();
+    mode('Oblúk');
+    expect(find('.pcd-arc').getAttribute('d')).toContain(' 0 0 0 ');
+    tap('spanDeg');
+    press('2', '7', '0');
+    expect(find('.pcd-arc').getAttribute('d')).toContain(' 0 1 0 ');
+    press('Zmazať znak', 'Zmazať znak', 'Zmazať znak', '3', '6', '0');
+    expect(find('.pcd-arc').tagName).toBe('circle');
+  });
+});
+
 describe('keypad', () => {
   it('types decimals without losing the result on the way', () => {
     open();

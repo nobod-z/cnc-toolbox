@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import '../../shared/console/console.css';
 import { HoldButton } from '../../shared/console/HoldButton';
 import { Keypad } from '../../shared/console/Keypad';
+import { createHoldTimer } from '../../shared/console/hold';
 import { appendKey, eraseKey } from '../../shared/console/keys';
 import { CompactReadout } from '../../shared/console/Readout';
 import { StatusMessage } from '../../shared/console/StatusMessage';
@@ -9,6 +10,7 @@ import { useFoldForDial, useScrolledAway } from '../../shared/console/useDock';
 import { readStored, writeStored } from '../../shared/storage';
 import { Dial } from './Dial';
 import { DoneIcon } from './DoneIcon';
+import type { DragTarget } from './drag';
 import { Fields } from './Fields';
 import { HoleTable } from './HoleTable';
 import './pcd.css';
@@ -30,6 +32,9 @@ import {
   type PcdState,
 } from './state';
 
+const LOCK_HINT = 'Ťahanie je zamknuté, máte hotové diery. Ručná zmena uhla zruší ich označenie.';
+const LOCK_HINT_MS = 5000;
+
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function PcdModule() {
@@ -41,6 +46,8 @@ export function PcdModule() {
   const [chosenHole, setChosenHole] = useState(0);
   const [folded, setFolded] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [lockHint, setLockHint] = useState(false);
+  const [hintTimer] = useState(() => createHoldTimer(LOCK_HINT_MS));
   const root = useRef<HTMLDivElement>(null);
   const dial = useRef<HTMLDivElement>(null);
   const resultGone = useScrolledAway(root, '.ctr-readout');
@@ -49,6 +56,8 @@ export function PcdModule() {
     // Opening the module alone must not overwrite what is stored.
     if (state !== initial) setSaveFailed(!writeStored(STORAGE_KEY, state));
   }, [state, initial]);
+
+  useEffect(() => () => void hintTimer.cancel(), [hintTimer]);
 
   // On short phones the open keypad would cover the dial, so it steps aside.
   useFoldForDial(dial, folded, () => setFolded(true));
@@ -88,6 +97,19 @@ export function PcdModule() {
       inputOf(next)?.focus({ preventScroll: true });
     }
     inputOf(next)?.scrollIntoView({ block: 'nearest' });
+  };
+
+  const dragHole = (index: number, target: DragTarget, text: string) => {
+    // A stray swipe must not wipe a drilled series.
+    if (state.done.length > 0) {
+      setLockHint(true);
+      hintTimer.cancel();
+      hintTimer.start(() => setLockHint(false));
+      return;
+    }
+    setChosenHole(index);
+    activate(target);
+    type(target, text, true);
   };
 
   const toggle = (index: number) => setState((current) => toggleDone(current, index));
@@ -160,7 +182,18 @@ export function PcdModule() {
           Rozloženie dier
         </h2>
         <div ref={dial} className="ctr-dial-box">
-          <Dial holes={holes} selected={selected} done={state.done} onSelect={selectOnDial} />
+          <Dial
+            state={state}
+            holes={holes}
+            selected={selected}
+            done={state.done}
+            onSelect={selectOnDial}
+            onDrag={dragHole}
+          />
+          {/* Always present, so that screen readers announce the text. */}
+          <p className="pcd-lock-hint" role="status">
+            {lockHint && state.done.length > 0 ? LOCK_HINT : ''}
+          </p>
         </div>
         <div className="pcd-mark">
           {/* The label stays the same in both states; aria-pressed tells them apart. */}

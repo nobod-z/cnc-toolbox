@@ -2,7 +2,7 @@
 
 export const RING = 120;
 /** At 320px screens one unit is about 0.73px, so this still gives a 44px target. */
-const HIT_RADIUS = 31;
+export const HIT_RADIUS = 31;
 const MAX_RADIUS = 14;
 const MIN_RADIUS = 3;
 /** Smallest marker with room for a two-digit number. */
