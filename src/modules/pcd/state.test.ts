@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatAngle } from './angle';
 import {
   assess,
+  changeGeometry,
   createDefaultState,
   fieldsOf,
   flipSign,
@@ -9,6 +10,7 @@ import {
   parseStored,
   solveState,
   stepAngle,
+  toggleDone,
   type PcdState,
 } from './state';
 
@@ -107,7 +109,48 @@ describe('text helpers', () => {
   });
 });
 
+describe('done marks', () => {
+  it('toggles one hole and keeps the order', () => {
+    const marked = [4, 0, 2].reduce(toggleDone, stateOf());
+    expect(marked.done).toEqual([0, 2, 4]);
+    expect(toggleDone(marked, 2).done).toEqual([0, 4]);
+    expect(isDefaultState({ ...createDefaultState(), done: [1] })).toBe(false);
+  });
+
+  it.each<Parameters<typeof changeGeometry>[1]>([
+    { mode: 'arc' },
+    { diameterMm: '101' },
+    { count: '7' },
+    { startAngleDeg: '5' },
+    { spanDeg: '90' },
+    { centerXMm: '1' },
+    { centerYMm: '-1' },
+  ])('%j drops all marks', (change) => {
+    expect(changeGeometry(stateOf({ done: [0, 1] }), change)).toEqual(stateOf(change));
+  });
+
+  it('keeps the marks when the same value is typed again', () => {
+    const state = stateOf({ done: [1] });
+    expect(changeGeometry(state, { count: '6' })).toBe(state);
+  });
+});
+
 describe('parseStored', () => {
+  it.each<[string, unknown, number[]]>([
+    ['saved marks', [0, 5], [0, 5]],
+    ['data from before the marks', undefined, []],
+    ['duplicates in any order', [3, 1, 3], [1, 3]],
+    ['indices of no hole', [-1, 6, 1.5, 2, 1e9], [2]],
+    ['wrong types', ['1', null, true, [2], 4], [4]],
+    ['something else than a list', { 0: 1 }, []],
+  ])('done: %s', (_name, done, expected) => {
+    expect(parseStored({ ...stateOf(), done })).toEqual(stateOf({ done: expected }));
+  });
+
+  it('drops marks that belong to no valid result', () => {
+    expect(parseStored({ ...stateOf({ diameterMm: '' }), done: [0] })?.done).toEqual([]);
+  });
+
   it('restores what was saved, unfinished text included', () => {
     const state = stateOf({ mode: 'arc', centerXMm: '-', count: '12,' });
     expect(parseStored(JSON.parse(JSON.stringify(state)))).toEqual(state);

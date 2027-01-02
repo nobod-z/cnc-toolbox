@@ -1,7 +1,7 @@
 /**
  * Formats millimeters for a DRO-style readout: "+0.015", "-0.015", "0.000".
  * Halves round away from zero, so equal and opposite values read alike.
- * Same as formatMm in the centering module's math.ts; keep the two identical.
+ * The only implementation; the centering module's math.ts re-exports it.
  */
 export function formatMm(value: number): string {
   if (!Number.isFinite(value)) return '—';

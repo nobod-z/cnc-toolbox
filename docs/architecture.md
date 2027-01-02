@@ -35,7 +35,7 @@ Registered modules are `centering` (default) and `pcd`.
 
 | File | Responsibility |
 |---|---|
-| `math.ts` | Solver and `formatMm`; see "Centering math" |
+| `math.ts` | Solver; see "Centering math". Re-exports `formatMm` from the shared console |
 | `shift.ts` | Shift as displayed: magnitude and direction |
 | `fit.ts` | Fit error as displayed, from the solver's residuals: largest error, 20 µm limit, likely wrong point from 5 points |
 | `label.ts` | Placement of the magnitude label on the dial, clear of the markers and the arrow |
@@ -49,12 +49,12 @@ The result is computed on every render and never stored. Missing or invalid text
 | File | Responsibility |
 |---|---|
 | `math.ts` | Hole coordinates on a circle or an arc; see "PCD math" |
-| `state.ts` | Inputs as text, defaults, stored-state validation, call into the solver, messages and the 350° warning limit |
+| `state.ts` | Inputs as text, done marks, defaults, stored-state validation, call into the solver, messages and the 350° warning limit |
 | `holes.ts` | Size, numbering and hit test of the hole markers |
 | `angle.ts` | Angle as displayed |
 | `PcdModule.tsx` | Wires state, persistence, selection and layout; the other `.tsx` files are its parts |
 
-Inputs are stored exactly as typed. The selected hole is not stored, and falls back to the last hole when the count drops.
+Inputs are stored exactly as typed. `done` holds the zero-based indices of the drilled holes. They mean something only for the geometry they were marked on, so change inputs and mode only through `changeGeometry`, which empties `done`. The selected hole is not stored, and falls back to the last hole when the count drops.
 
 ### Shared console
 
@@ -72,7 +72,6 @@ Inputs are stored exactly as typed. The selected hole is not stored, and falls b
 
 - CSS classes here start with `ctr-`, read as "console". Classes of a new module need their own prefix, such as `pcd-`. `centering.css` shares the `ctr-` prefix for historical reasons.
 - All module CSS is loaded at once, so a module must scope its changes to shared classes, for example `.pcd .ctr-tools`.
-- `formatMm` also exists in `src/modules/centering/math.ts`. The two must stay identical; both are tested with the same table.
 
 ## PWA and caching
 
@@ -97,7 +96,7 @@ Vitest runs in plain Node. A test that needs a DOM, such as `HoldButton.test.ts`
 
 App code reaches `localStorage` only through `readStored` and `writeStored` in `src/shared/storage.ts`. The one exception is an inline script in `index.html`, which reads the theme key to set the theme before first paint.
 
-- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1`, `cnc-helper.centering.v1` (points as angle and typed reading, mode; a `snap` field from older versions is ignored) and `cnc-helper.pcd.v1` (mode and the six inputs as typed). The prefix matters because sites on one origin share storage. It keeps the old project name `cnc-helper` on purpose: renaming it would orphan saved data.
+- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1`, `cnc-helper.centering.v1` (points as angle and typed reading, mode; a `snap` field from older versions is ignored) and `cnc-helper.pcd.v1` (mode, the six inputs as typed and `done`; a missing or damaged `done` loses only the marks, never the inputs). The prefix matters because sites on one origin share storage. It keeps the old project name `cnc-helper` on purpose: renaming it would orphan saved data.
 - Values are JSON. The caller passes a `parse` function that validates the value or returns `undefined`.
 - Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory; the modules also tell the user that nothing is being saved.
 - When the stored shape changes incompatibly, bump `v<N>`. If the old data is worth keeping, read the old key once and convert it.
@@ -200,7 +199,7 @@ Three distinct angles on a circle are never collinear, so only duplicate or near
 
 ### Display
 
-`formatMm` prints three decimals with an explicit sign: `+0.015`, `-0.015`. Anything that rounds to zero is `0.000`. Halves round away from zero, and non-finite values print `—`.
+`formatMm` (`src/shared/console/format.ts`) prints three decimals with an explicit sign: `+0.015`, `-0.015`. Anything that rounds to zero is `0.000`. Halves round away from zero, and non-finite values print `—`.
 
 ## PCD math
 

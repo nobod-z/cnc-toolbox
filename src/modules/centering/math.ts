@@ -6,6 +6,8 @@
  * Readings are in micrometers; + means the plunger is more compressed.
  */
 
+export { formatMm } from '../../shared/console/format';
+
 export type CenteringMode = 'hole' | 'boss';
 
 export interface ProbePoint {
@@ -193,15 +195,4 @@ export function solveCentering(mode: CenteringMode, points: readonly ProbePoint[
     maxResidualUm,
     narrowArcWarning: errorGain > WARN_ERROR_GAIN || spanDeg < NARROW_ARC_DEG - FLOAT_TOLERANCE,
   };
-}
-
-/**
- * Formats millimeters for a DRO-style readout: "+0.015", "-0.015", "0.000".
- * Halves round away from zero, so equal and opposite shifts read alike.
- */
-export function formatMm(value: number): string {
-  if (!Number.isFinite(value)) return '—';
-  const magnitude = Math.round(Math.abs(value) * 1000) / 1000;
-  if (magnitude === 0) return '0.000';
-  return `${value < 0 ? '-' : '+'}${magnitude.toFixed(3)}`;
 }

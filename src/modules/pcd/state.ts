@@ -23,7 +23,11 @@ const FIELDS = ['diameterMm', 'count', 'startAngleDeg', 'spanDeg', 'centerXMm', 
 export type Field = (typeof FIELDS)[number];
 
 /** Texts exactly as typed; empty means not entered. */
-export type PcdState = { mode: PcdMode } & Record<Field, string>;
+export type PcdState = {
+  mode: PcdMode;
+  /** Indices of the drilled holes, ascending. Valid only for the geometry they were marked on. */
+  done: readonly number[];
+} & Record<Field, string>;
 
 /** Used in messages and as the keypad title. */
 export const FIELD_NAMES: Record<Field, string> = {
@@ -39,6 +43,7 @@ export const FIELD_NAMES: Record<Field, string> = {
 export function createDefaultState(): PcdState {
   return {
     mode: 'circle',
+    done: [],
     diameterMm: '',
     count: '6',
     startAngleDeg: '0',
@@ -50,7 +55,31 @@ export function createDefaultState(): PcdState {
 
 export function isDefaultState(state: PcdState): boolean {
   const initial = createDefaultState();
-  return state.mode === initial.mode && FIELDS.every((field) => state[field] === initial[field]);
+  return (
+    state.mode === initial.mode &&
+    state.done.length === 0 &&
+    FIELDS.every((field) => state[field] === initial[field])
+  );
+}
+
+/**
+ * The only way to change the geometry. Every change drops the done marks, because
+ * a moved hole must never look drilled.
+ */
+export function changeGeometry(
+  state: PcdState,
+  change: Partial<Pick<PcdState, 'mode' | Field>>,
+): PcdState {
+  const next = { ...state, ...change };
+  const same = next.mode === state.mode && FIELDS.every((field) => next[field] === state[field]);
+  return same ? state : { ...next, done: [] };
+}
+
+export function toggleDone(state: PcdState, index: number): PcdState {
+  const done = state.done.includes(index)
+    ? state.done.filter((other) => other !== index)
+    : [...state.done, index].sort((a, b) => a - b);
+  return { ...state, done };
 }
 
 /** The span means nothing on a full circle, so it is neither shown nor checked there. */
@@ -134,7 +163,17 @@ export function assess(
   return { messages, invalid };
 }
 
-/** Stored data is untrusted: anything unexpected rejects the whole value. */
+/** Keeps indices of existing holes, once each. Data from before the marks has none. */
+function parseDone(value: unknown, state: PcdState): number[] {
+  const result = solveState(state);
+  if (!Array.isArray(value) || !result.ok) return [];
+  return result.holes.map((_, index) => index).filter((index) => value.includes(index));
+}
+
+/**
+ * Stored data is untrusted: an unexpected mode or input rejects the whole value.
+ * Bad done marks are only dropped, so they never cost the user the inputs.
+ */
 export function parseStored(value: unknown): PcdState | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const record = value as Record<string, unknown>;
@@ -146,5 +185,5 @@ export function parseStored(value: unknown): PcdState | undefined {
     if (typeof text !== 'string' || text.length > MAX_STORED_LENGTH) return undefined;
     state[field] = text;
   }
-  return state;
+  return { ...state, done: parseDone(record.done, state) };
 }

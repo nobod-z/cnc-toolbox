@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { nearestMarker, placeMarkers, RING } from './holes';
 import type { PcdHole } from './math';
 
@@ -6,6 +6,8 @@ interface DialProps {
   /** Empty while there is no valid result. */
   holes: readonly PcdHole[];
   selected: number;
+  /** Indices of the drilled holes. */
+  done: readonly number[];
   onSelect: (index: number) => void;
 }
 
@@ -13,7 +15,7 @@ interface DialProps {
  * Bolt circle seen from above, drawn around its own center, not around machine zero.
  * The table is the keyboard alternative to tapping a hole.
  */
-export function Dial({ holes, selected, onSelect }: DialProps) {
+export function Dial({ holes, selected, done, onSelect }: DialProps) {
   const markers = placeMarkers(holes.map((hole) => hole.angleDeg));
 
   // A click, not a pointer press: swiping across the dial must scroll the page.
@@ -37,7 +39,7 @@ export function Dial({ holes, selected, onSelect }: DialProps) {
       role="img"
       aria-label={
         holes.length > 0
-          ? `Pohľad zhora, počet dier: ${holes.length}, vybraná diera ${selected + 1}`
+          ? `Pohľad zhora, počet dier: ${holes.length}, vybraná diera ${selected + 1}, hotové diery: ${done.length}`
           : 'Pohľad zhora, bez dier'
       }
       onClick={onClick}
@@ -70,17 +72,31 @@ export function Dial({ holes, selected, onSelect }: DialProps) {
 
       {drawOrder.map(({ marker, index }) => {
         const active = index === selected;
+        const isDone = done.includes(index);
+        const numbered = active || marker.numbered;
         return (
           <g
             key={index}
             className="pcd-hole"
             data-active={active || undefined}
-            data-numbered={active || marker.numbered || undefined}
+            data-done={isDone || undefined}
+            data-numbered={numbered || undefined}
             transform={`translate(${marker.x} ${-marker.y})`}
           >
             {active && <circle className="pcd-hole-ring" r="17" />}
             <circle className="pcd-hole-mark" r={active ? 13 : marker.radius} />
-            {(active || marker.numbered) && <text>{index + 1}</text>}
+            {numbered && <text>{index + 1}</text>}
+            {/* Crowded dots have no room for a check; there the filled dot says it. */}
+            {isDone && numbered && (
+              <g
+                className="pcd-hole-check"
+                // Direction to the center; the distance depends on the dial size (pcd.css).
+                style={{ '--dx': -marker.x / RING, '--dy': marker.y / RING } as CSSProperties}
+              >
+                <circle r="7" />
+                <path d="M-4.5 0.5L-1.5 3.5L4.5 -3.5" />
+              </g>
+            )}
           </g>
         );
       })}

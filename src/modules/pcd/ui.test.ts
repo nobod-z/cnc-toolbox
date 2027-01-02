@@ -36,7 +36,25 @@ const status = () => find('.ctr-state').textContent;
 const title = () => find('#pcd-result-title').textContent;
 const messages = () => find('.ctr-messages').textContent;
 const rows = () =>
-  all('.pcd-holes tbody tr').map((row) => [...row.children].map((cell) => cell.textContent));
+  all('.pcd-holes tbody tr').map((row) =>
+    [...row.children].slice(0, 4).map((cell) => cell.textContent),
+  );
+const markButton = () => find('.pcd-mark button');
+const rowMark = (number: number) => find(`.pcd-holes [aria-label="Diera ${number} hotová"]`);
+/** Numbers of the done holes as the table, its buttons and the dial show them. */
+const doneHoles = () => ({
+  rows: all('.pcd-holes tr[data-done] th').map((cell) => cell.textContent),
+  pressed: all('.pcd-holes td [aria-pressed="true"]').map((b) => b.getAttribute('aria-label')),
+  dial: all('.pcd-hole[data-done] text')
+    .map((text) => text.textContent)
+    .sort(),
+});
+const expectDone = (...numbers: string[]) =>
+  expect(doneHoles()).toEqual({
+    rows: numbers,
+    pressed: numbers.map((number) => `Diera ${number} hotová`),
+    dial: numbers,
+  });
 const selectedRow = () => find('.pcd-holes tr[data-active] button').textContent;
 const selectedMark = () => find('.pcd-hole[data-active] text').textContent;
 
@@ -169,7 +187,7 @@ describe('result', () => {
 describe('selection', () => {
   it('goes from the table to the dial and the readout', () => {
     open({ diameterMm: '100', count: '4' });
-    act(() => all('.pcd-holes tbody td')[3]!.click());
+    act(() => find('.pcd-holes tbody tr:nth-child(2) td').click());
     expect(selectedMark()).toBe('2');
     expect(title()).toBe('Poloha diery 2');
     expect(axes()).toEqual(['0.000', '+50.000']);
@@ -210,6 +228,118 @@ describe('selection', () => {
     expect(title()).toBe('Poloha diery 4');
     expect(selectedRow()).toBe('4');
     expect(selectedMark()).toBe('4');
+  });
+});
+
+describe('done marks', () => {
+  it('marks and unmarks the selected hole with a fixed label', () => {
+    open({ diameterMm: '100', count: '4' });
+    clickDial(0, 120);
+    expectDone();
+    expect(markButton().textContent).toBe('Diera 2 hotová');
+    act(() => markButton().click());
+    expectDone('2');
+    expect(markButton().textContent).toBe('Diera 2 hotová');
+    expect(markButton().getAttribute('aria-pressed')).toBe('true');
+    expect(find('.ctr-dial').getAttribute('aria-label')).toContain('hotové diery: 1');
+    act(() => markButton().click());
+    expectDone();
+    expect(markButton().getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('marks from a row without selecting it, and selecting never marks', () => {
+    open({ diameterMm: '100', count: '4' });
+    act(() => rowMark(3).click());
+    expectDone('3');
+    expect(selectedRow()).toBe('1');
+    clickDial(-120, 0);
+    act(() => all('.pcd-holes tbody tr')[3]!.click());
+    expect(selectedRow()).toBe('4');
+    expectDone('3');
+  });
+
+  it('keeps a hole both selected and done', () => {
+    open({ diameterMm: '100', count: '4', done: [0, 1] });
+    expect(all('.pcd-hole[data-active][data-done] .pcd-hole-ring')).toHaveLength(1);
+    expect(all('.pcd-hole-check')).toHaveLength(2);
+  });
+
+  it('draws crowded done holes as dots without a check', () => {
+    open({ diameterMm: '100', count: '24', mode: 'arc', spanDeg: '90', done: [0, 5, 6] });
+    expect(all('.pcd-hole[data-done]')).toHaveLength(3);
+    expect(all('.pcd-hole-check')).toHaveLength(1);
+  });
+
+  it('offers nothing to mark without a result', () => {
+    open();
+    expect(markButton().hasAttribute('disabled')).toBe(true);
+    expect(markButton().textContent).toBe('Diera hotová');
+  });
+
+  it.each<[string, Partial<PcdState>]>([
+    ['incomplete', { diameterMm: '' }],
+    ['invalid', { count: '25' }],
+  ])('cannot mark anything while the input is %s', (_name, overrides) => {
+    open({ diameterMm: '100', ...overrides, done: [0] });
+    expect(status()).toBe('Bez výsledku');
+    expect(markButton().hasAttribute('disabled')).toBe(true);
+    expect(markButton().getAttribute('aria-pressed')).toBe('false');
+    expect(all('.pcd-holes td button')).toEqual([]);
+    act(() => markButton().click());
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('"done":[0]');
+    expectDone();
+  });
+
+  it('turns marking off as soon as the result is lost', () => {
+    open({ diameterMm: '8', done: [0] });
+    expect(markButton().hasAttribute('disabled')).toBe(false);
+    press('Zmazať znak');
+    expect(status()).toBe('Bez výsledku');
+    expect(markButton().hasAttribute('disabled')).toBe(true);
+    press('8');
+    expect(markButton().hasAttribute('disabled')).toBe(false);
+    expectDone();
+  });
+
+  it('opens data saved before the marks existed', () => {
+    const { done: _done, ...legacy } = createDefaultState();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...legacy, diameterMm: '80', count: '4' }));
+    open();
+    expect(field('diameterMm').value).toBe('80');
+    expect(rows()).toHaveLength(4);
+    expectDone();
+    act(() => rowMark(2).click());
+    expectDone('2');
+  });
+
+  it('drops damaged marks but keeps the inputs', () => {
+    open({ diameterMm: '80', count: '4', centerXMm: '5', done: [2, 2, -1, 4, 99, 0] });
+    expect(field('diameterMm').value).toBe('80');
+    expect(field('count').value).toBe('4');
+    expect(field('centerXMm').value).toBe('5');
+    expectDone('1', '3');
+  });
+
+  it('survives reopening', () => {
+    open({ diameterMm: '100', count: '4' });
+    act(() => rowMark(2).click());
+    act(() => rowMark(4).click());
+    reopen();
+    expectDone('2', '4');
+  });
+
+  it('drops all marks when the geometry changes, and they do not come back', () => {
+    open({ diameterMm: '100', count: '4', done: [1, 2] });
+    tap('startAngleDeg');
+    expectDone('2', '3');
+    press('Zväčšiť uhol o 5 stupňov');
+    expectDone();
+    press('Zmenšiť uhol o 5 stupňov');
+    expectDone();
+    act(() => rowMark(1).click());
+    mode('Oblúk');
+    expectDone();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).done).toEqual([]);
   });
 });
 
@@ -283,8 +413,9 @@ describe('clearing and saving', () => {
 
   it('clears only after a full 2 s hold', () => {
     vi.useFakeTimers();
-    open({ diameterMm: '100', count: '8', mode: 'arc' });
+    open({ diameterMm: '100', count: '8', mode: 'arc', done: [3] });
     hold(1900);
+    expectDone('4');
     expect(field('diameterMm').value).toBe('100');
     hold(2000);
     expect(field('diameterMm').value).toBe('');

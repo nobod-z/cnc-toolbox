@@ -15,7 +15,7 @@ This file is the source of truth for all current and future UI. The app is a cal
   3. the selected marker on the dial: a point in centering, a hole in PCD,
   4. the underline of the selected mode: `Diera` / `Čap`, `Plný kruh` / `Oblúk`,
   5. the keypad's "next" button, `Ďalší bod` or `Ďalšie pole`, the only filled button on the screen.
-- Everything else stays neutral: X/Y, all other text, the active table row, the magnitude label beside the arrow, dial lines, and focus rings outside the fields.
+- Everything else stays neutral: X/Y, all other text, the active table row, done marks, the magnitude label beside the arrow, dial lines, and focus rings outside the fields.
 - One signature detail: large X and Y numbers next to a crosshair dial in native SVG.
 - Status never relies on color alone. Pair it with text or a shape.
 - No decorative charts, stat tiles, avatars or filler data.
@@ -122,7 +122,7 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 
 ## PCD module
 
-**Order.** Phones: result → inputs → dial → table → tools, with the docked keypad. The dial comes before the table, because 24 rows would push it far down. From 900px: dial and tools left; result, inputs, table and keypad in the panel. On screens at least 800px high the result stays at the top of the panel while the table scrolls under it.
+**Order.** Phones: result → inputs → dial → done button → table → tools, with the docked keypad. The dial comes before the table, because 24 rows would push it far down. From 900px: dial and tools left; result, inputs, table and keypad in the panel. On screens at least 800px high the result stays at the top of the panel while the table scrolls under it.
 
 **Result.** Title `Poloha diery N`, status, X and Y of the selected hole through `displayMm`, then `Uhol` and messages. Same statuses, `–.–––` and no old coordinates, as in centering. If one of X and Y needs the smaller size, both get it; from 1200px that size is 40px here, so that `−1234.567` stays on one line.
 
@@ -139,7 +139,7 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 
 **Keypad.** The bar names the field. The first key replaces a finished value, later ones append. `±` works for the start angle, X0 and Y0; `−5°` and `+5°` for both angles, with the span kept within 5° to 360°; the decimal point is off for the count.
 
-**Table.** `Diera`, `Uhol (°)`, `X (mm)`, `Y (mm)`, three decimals. The whole row selects the hole, with a real button in the first cell. The selected row has a `--raised` fill and a neutral bar.
+**Table.** `Diera`, `Uhol (°)`, `X (mm)`, `Y (mm)`, `Hotová`, three decimals. The row selects the hole, with a real button in the first cell; the last cell only marks it as done. Up to 899px the columns are sized so that `−1234.567` stays on one line, because a wrapped number is easy to misread. The selected row has a `--raised` fill and a neutral bar.
 
 **Dial.** The crosshair is the center of the circle, not machine zero, and the drawing is not to scale.
 
@@ -147,7 +147,14 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 - Marker size follows the distance to the nearest neighbor (`holes.ts`), so all 24 numbers of a full circle fit. Holes too close together become dots; only the selected one keeps its number.
 - On small screens 24 markers cannot each have a 44px target. The table rows are the full-size alternative.
 
-**Tools.** Only `Vymazať`, on the right.
+**Done marks.** They show which holes are already drilled.
+
+- Tapping the dial or a row never marks a hole. Only two controls do: `Diera N hotová` under the dial, for the selected hole, and the box in each table row, which leaves the selection alone. Both are buttons with `aria-pressed` and a label that does not change.
+- Neutral, and never by color alone. Controls: an empty box, or a filled one with a check. Table: the numbers of a done row are also muted. Dial: the marker is filled and has a check on its inner side; crowded dots are only filled.
+- A hole both selected and done keeps the accent fill and ring, and has the check.
+- Any change of an input or of the mode removes all marks, and returning to the old value does not bring them back: a moved hole must never look drilled. `Vymazať` removes them too.
+
+**Tools.** Only `Vymazať`, on the right. From 900px `Diera N hotová` is in the same row, on the left.
 
 ## Docked keypad on phones
 
@@ -188,6 +195,7 @@ Short, plain, factual labels. All user-facing text in Slovak, formal or imperson
 | `Rozsah oblúka` | Arc span from the first hole to the last |
 | `Stred X0`, `Stred Y0` | Center of the bolt circle |
 | `Poloha diery N` | Coordinates of hole N |
+| `Diera N hotová`, `Hotová` | Hole N is drilled (`done`) |
 | `Ďalšie pole` | Next field |
 | `Vymazať` | Clear |
 | `Legenda`, `Zavrieť` | Legend and its close button |

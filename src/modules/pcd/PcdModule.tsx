@@ -8,12 +8,14 @@ import { StatusMessage } from '../../shared/console/StatusMessage';
 import { useFoldForDial, useScrolledAway } from '../../shared/console/useDock';
 import { readStored, writeStored } from '../../shared/storage';
 import { Dial } from './Dial';
+import { DoneIcon } from './DoneIcon';
 import { Fields } from './Fields';
 import { HoleTable } from './HoleTable';
 import './pcd.css';
 import { axesOf, ResultPanel } from './ResultPanel';
 import {
   assess,
+  changeGeometry,
   createDefaultState,
   FIELD_NAMES,
   fieldsOf,
@@ -23,6 +25,7 @@ import {
   solveState,
   stepAngle,
   STORAGE_KEY,
+  toggleDone,
   type Field,
   type PcdState,
 } from './state';
@@ -68,7 +71,7 @@ export function PcdModule() {
   };
   const inputOf = (name: Field) => document.querySelector<HTMLInputElement>(`[data-cell="${name}"]`);
   const type = (name: Field, text: string, finished = false) => {
-    setState((current) => ({ ...current, [name]: text }));
+    setState((current) => changeGeometry(current, { [name]: text }));
     setReplaceNext(finished);
   };
   /** Typing on the keypad; the field may sit behind the dock on short screens. */
@@ -87,12 +90,14 @@ export function PcdModule() {
     inputOf(next)?.scrollIntoView({ block: 'nearest' });
   };
 
+  const toggle = (index: number) => setState((current) => toggleDone(current, index));
+
   const selectOnDial = (index: number) => {
     setChosenHole(index);
     // Only the panel beside the dial may scroll; on phones the page would jump away.
     if (window.matchMedia('(min-width: 900px)').matches) {
       root.current
-        ?.querySelectorAll('.pcd-holes tbody button')
+        ?.querySelectorAll('.pcd-holes tbody th button')
         [index]?.scrollIntoView({ block: 'nearest' });
     }
   };
@@ -114,7 +119,7 @@ export function PcdModule() {
           activeField={field}
           invalid={invalid}
           onMode={(mode) => {
-            setState((current) => ({ ...current, mode }));
+            setState((current) => changeGeometry(current, { mode }));
             // Hiding the span field can move the keypad to another one.
             setReplaceNext(true);
           }}
@@ -124,7 +129,13 @@ export function PcdModule() {
           }}
           onType={type}
         />
-        <HoleTable holes={holes} selected={selected} onSelect={setChosenHole} />
+        <HoleTable
+          holes={holes}
+          selected={selected}
+          done={state.done}
+          onSelect={setChosenHole}
+          onToggleDone={toggle}
+        />
         <Keypad
           title={capitalize(FIELD_NAMES[field])}
           folded={folded}
@@ -149,7 +160,20 @@ export function PcdModule() {
           Rozloženie dier
         </h2>
         <div ref={dial} className="ctr-dial-box">
-          <Dial holes={holes} selected={selected} onSelect={selectOnDial} />
+          <Dial holes={holes} selected={selected} done={state.done} onSelect={selectOnDial} />
+        </div>
+        <div className="pcd-mark">
+          {/* The label stays the same in both states; aria-pressed tells them apart. */}
+          <button
+            type="button"
+            className="ctr-button pcd-mark-button"
+            disabled={!hole}
+            aria-pressed={state.done.includes(selected)}
+            onClick={() => toggle(selected)}
+          >
+            <DoneIcon done={state.done.includes(selected)} />
+            {hole ? `Diera ${hole.number} hotová` : 'Diera hotová'}
+          </button>
         </div>
         <div className="ctr-tools">
           <HoldButton
