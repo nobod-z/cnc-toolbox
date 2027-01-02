@@ -34,10 +34,13 @@ Only `centering` is registered so far:
 |---|---|
 | `math.ts` | Solver and `formatMm`; see "Centering math" |
 | `shift.ts` | Shift as displayed: magnitude and direction |
+| `fit.ts` | Fit error as displayed, from the solver's residuals: largest error, 20 µm limit, likely wrong point from 5 points |
+| `label.ts` | Placement of the magnitude label on the dial, clear of the markers and the arrow |
 | `input.ts` | Parsing typed numbers, angle normalization, 5° drag step |
 | `state.ts` | State, reducer, stored-state validation, call into the solver |
 | `hold.ts` | Timer behind the 2 s hold |
 | `keys.ts` | Text editing done by the on-screen keypad |
+| `useDock.ts` | Hooks for the docked phone keypad: when it folds for the dial, when the compact X/Y strip shows |
 | `CenteringModule.tsx` | Wires state, persistence and layout; the other `.tsx` files are its parts |
 
 The result is computed on every render and never stored. Missing or invalid text reaches the solver as `NaN`, so it returns `NON_FINITE_INPUT` with the ids of those points. `state.ts` repeats the solver's 0.5° duplicate limit to name the colliding points; a test fails if the two drift apart.
