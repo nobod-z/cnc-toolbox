@@ -66,6 +66,13 @@ Do this once after the first deploy, and again after changes to the dial, the in
 - [ ] `Rozstupová kružnica`: drag hole 1. The page does not scroll and `Začiatočný uhol` changes in 5° steps. With `Oblúk`, drag the last hole: `Rozsah oblúka` changes. A tap changes no angle, and a swipe beside the holes scrolls the page.
 - [ ] Mark a hole as `hotová` and try to drag: nothing turns, the mark stays and a hint appears under the dial.
 
+**Phone keypad, on a real phone (iPhone and Android), in both modules**
+
+- [ ] Open a module: the keypad is hidden and no field has a blue outline. It opens only when you tap a field, not for the dial, the mode switch or `Hotová`.
+- [ ] With the keypad open, the system keyboard never appears, and the tapped field stays visible above the keypad.
+- [ ] Tap outside the fields and the keypad: it closes. On iOS, check this on empty space too. Swiping the page or dragging the dial leaves it open.
+- [ ] `Skryť klávesnicu` closes it. On the last field (`Stred Y0`, or the last point of the X or Y column) the next button reads `Hotovo` and closes it.
+
 **Shift sign, on the machine**
 
 Use a part whose center you already know, and a safe Z height.
