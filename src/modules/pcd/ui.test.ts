@@ -432,7 +432,11 @@ describe('dragging', () => {
     expect(field('startAngleDeg').value).toBe('0');
     expect(keypadTitle()).toBe('Priemer');
     expectDone('3');
-    act(() => void vi.advanceTimersByTime(5000));
+    act(() => void vi.advanceTimersByTime(4000));
+    drag(0, 45);
+    act(() => void vi.advanceTimersByTime(4999));
+    expect(hint()).not.toBe('');
+    act(() => void vi.advanceTimersByTime(1));
     expect(hint()).toBe('');
     clickDial(0, 120);
     expect(selectedRow()).toBe('2');
@@ -440,6 +444,14 @@ describe('dragging', () => {
     press('5');
     expect(field('startAngleDeg').value).toBe('5');
     expectDone();
+  });
+
+  it('keeps the hint in its own slot under the dial, there before it is needed', () => {
+    open({ diameterMm: '100', count: '4' });
+    const slot = find('.pcd-lock-hint');
+    expect(slot.getAttribute('role')).toBe('status');
+    expect(slot.closest('.ctr-dial-box')).toBeNull();
+    expect(slot.previousElementSibling).toBe(find('.ctr-dial-box'));
   });
 
   it('has nothing to drag without a result', () => {

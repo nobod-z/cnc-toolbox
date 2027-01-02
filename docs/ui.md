@@ -153,7 +153,7 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 | `Oblúk` | the last hole | `Rozsah oblúka`, 5–360° |
 
 - Where two of these are in reach, the selected one wins, else the nearest. A numbered hole that cannot be dragged keeps its own area, so the page scrolls there, as it does anywhere outside a handle.
-- **Lock.** While any hole is done, nothing can be dragged. Trying shows `Ťahanie je zamknuté, máte hotové diery. Ručná zmena uhla zruší ich označenie.` over the bottom of the dial for 5 s, moving nothing. Tapping and typing work as before.
+- **Lock.** While any hole is done, nothing can be dragged. Trying shows `Ťahanie je zamknuté, máte hotové diery. Ručná zmena uhla zruší ich označenie.` for 5 s in its own slot under the dial. The slot always keeps two lines, so the hint covers no hole and moves nothing. Tapping and typing work as before.
 - Without a result nothing can be dragged.
 - **Arc.** In `Oblúk` the circle from the first hole to the last is a thick muted line, and the rest of it is lightly dashed. Neutral: no accent.
 - Marker size follows the distance to the nearest neighbor (`holes.ts`), so all 24 numbers of a full circle fit. Holes too close together become dots; only the selected one keeps its number.

@@ -63,6 +63,8 @@ Do this once after the first deploy, and again after changes to the dial, the in
 - [ ] Hold `Vymazať` for 2 s: the readings clear. Release early or slide off: nothing is cleared and a hint appears. No text selection or system menu pops up.
 - [ ] Tap `±` while typing a reading: the sign flips and the keypad stays open.
 - [ ] Drag a point around the dial: the page does not scroll and the point follows the finger, also when two points overlap.
+- [ ] `Rozstupová kružnica`: drag hole 1. The page does not scroll and `Začiatočný uhol` changes in 5° steps. With `Oblúk`, drag the last hole: `Rozsah oblúka` changes. A tap changes no angle, and a swipe beside the holes scrolls the page.
+- [ ] Mark a hole as `hotová` and try to drag: nothing turns, the mark stays and a hint appears under the dial.
 
 **Shift sign, on the machine**
 

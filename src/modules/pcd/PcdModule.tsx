@@ -190,11 +190,11 @@ export function PcdModule() {
             onSelect={selectOnDial}
             onDrag={dragHole}
           />
-          {/* Always present, so that screen readers announce the text. */}
-          <p className="pcd-lock-hint" role="status">
-            {lockHint && state.done.length > 0 ? LOCK_HINT : ''}
-          </p>
         </div>
+        {/* Always present: screen readers announce the text, and showing it moves nothing. */}
+        <p className="pcd-lock-hint" role="status">
+          {lockHint && state.done.length > 0 ? LOCK_HINT : ''}
+        </p>
         <div className="pcd-mark">
           {/* The label stays the same in both states; aria-pressed tells them apart. */}
           <button
