@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { CenteringModule } from './centering/CenteringModule';
+import { PcdModule } from './pcd/PcdModule';
 
 export interface ModuleDefinition {
   /** Stable id, used in the URL hash and in storage keys. */
@@ -25,5 +26,14 @@ const centering: ModuleDefinition = {
   component: CenteringModule,
 };
 
+const pcd: ModuleDefinition = {
+  id: 'pcd',
+  name: 'Rozstupová kružnica',
+  group: 'Výpočty',
+  shortDescription: 'Súradnice dier na kružnici alebo oblúku.',
+  requiresAuth: false,
+  component: PcdModule,
+};
+
 export const defaultModule = centering;
-export const modules: readonly ModuleDefinition[] = [centering];
+export const modules: readonly ModuleDefinition[] = [centering, pcd];

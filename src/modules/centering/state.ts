@@ -1,4 +1,4 @@
-import { normalizeAngle, parseAngle, parseNumber, toggleSign } from './input';
+import { normalizeAngle, parseAngle, parseNumber, toggleSign } from '../../shared/console/input';
 import { solveCentering, type CenteringMode, type CenteringResult } from './math';
 
 export const STORAGE_KEY = 'cnc-helper.centering.v1';

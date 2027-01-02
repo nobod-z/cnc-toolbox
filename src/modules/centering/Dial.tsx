@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
-import { snapAngle } from './input';
+import { snapAngle } from '../../shared/console/input';
 import { ARROW_MAX, ARROW_MIN, MARKER_RING, placeLabel } from './label';
 import type { CenteringSuccess } from './math';
 import { describeShift, type Shift } from './shift';

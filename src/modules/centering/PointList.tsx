@@ -1,9 +1,9 @@
 import { useEffect, useRef, type Dispatch, type ReactNode } from 'react';
 import { MIN_POINTS_TO_BLAME, roundUm } from './fit';
-import { isUnfinished, parseNumber } from './input';
-import { MAX_INPUT_LENGTH } from './keys';
+import { isUnfinished, parseNumber } from '../../shared/console/input';
+import { MAX_INPUT_LENGTH } from '../../shared/console/keys';
 import type { PointResidual } from './math';
-import { NoValue } from './ResultPanel';
+import { NoValue } from '../../shared/console/Readout';
 import {
   MAX_POINTS,
   MIN_POINTS,

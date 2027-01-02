@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState, type RefObject } from 'react';
 
-/** Where the keypad is docked over the page; the same limits as in centering.css. */
+/** Where the keypad is docked over the page; the same limits as in console.css. */
 const DOCKED = '(max-width: 899px) and (min-height: 560px)';
 /** Top bar plus the compact result, in CSS pixels. */
 const TOP_PX = 104;

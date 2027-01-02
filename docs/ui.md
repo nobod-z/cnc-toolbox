@@ -4,18 +4,18 @@
 
 This file is the source of truth for all current and future UI. The app is a calm workshop instrument, read at arm's length, in bad light, with dirty or gloved hands. The numbers and the dial carry the attention.
 
-**Status.** Implemented: shell, module menu, both themes and the centering screen. The code wins where the two differ; fix this file then. The earlier design canvas (cards, orange accent, DM Sans) no longer applies.
+**Status.** Implemented: shell, module menu, both themes, the centering and the PCD screen. The code wins where the two differ; fix this file then. The earlier design canvas (cards, orange accent, DM Sans) no longer applies.
 
 ## Character
 
 - One flat surface divided by hairlines. No cards, shadows, gradients, glow, glass effects, emoji or hype copy.
 - The interface is neutral. One accent, the blue of the result arrow, marks the result and what is being worked on right now. Its only places:
-  1. the shift vector on the dial (arrow, or a dot for zero shift),
+  1. the shift vector on the centering dial (arrow, or a dot for zero shift); the PCD dial has no such element,
   2. the outline of the active field,
-  3. the selected point marker,
-  4. the underline of the selected `Diera` / `Čap`,
-  5. the `Ďalší bod` button, the only filled button on the screen.
-- Everything else stays neutral: X/Y, all other text, the magnitude label beside the arrow, dial lines, and focus rings outside the fields.
+  3. the selected marker on the dial: a point in centering, a hole in PCD,
+  4. the underline of the selected mode: `Diera` / `Čap`, `Plný kruh` / `Oblúk`,
+  5. the keypad's "next" button, `Ďalší bod` or `Ďalšie pole`, the only filled button on the screen.
+- Everything else stays neutral: X/Y, all other text, the active table row, the magnitude label beside the arrow, dial lines, and focus rings outside the fields.
 - One signature detail: large X and Y numbers next to a crosshair dial in native SVG.
 - Status never relies on color alone. Pair it with text or a shape.
 - No decorative charts, stat tiles, avatars or filler data.
@@ -80,6 +80,8 @@ Reading, typing and the result stay on one screen. Layouts must work at 320px wi
 
 From 900px the page itself does not scroll. If the panel is too short, it scrolls behind its keypad.
 
+Keypad, dock, result, fields, mode switch, dial lines and hold button are shared by all modules (`src/shared/console/`). The keypad, dial and tools rules in "Centering module" apply to PCD too, unless "PCD module" says otherwise.
+
 ## Centering module
 
 **Result.** Title `Posun vretena` and the status. X and Y side by side, axis and `mm` above the value. Below: `Veľkosť`, `Smer` and, from 4 points, `Chyba preloženia`. Then messages.
@@ -118,9 +120,38 @@ From 900px the page itself does not scroll. If the panel is too short, it scroll
 
 **Tools.** Below the dial: `Legenda` left, `Vymazať` right. The legend is a native popover with its own `Zavrieť`. `Vymazať` needs an uninterrupted 2 s hold by pointer, `Enter` or `Space`; early release shows `Podržte 2 s pre vymazanie`. It restores the starting state: 3 empty points and `Diera`.
 
+## PCD module
+
+**Order.** Phones: result → inputs → dial → table → tools, with the docked keypad. The dial comes before the table, because 24 rows would push it far down. From 900px: dial and tools left; result, inputs, table and keypad in the panel. On screens at least 800px high the result stays at the top of the panel while the table scrolls under it.
+
+**Result.** Title `Poloha diery N`, status, X and Y of the selected hole through `displayMm`, then `Uhol` and messages. Same statuses, `–.–––` and no old coordinates, as in centering. If one of X and Y needs the smaller size, both get it; from 1200px that size is 40px here, so that `−1234.567` stays on one line.
+
+**Inputs.** `Plný kruh` / `Oblúk`, then a two-column grid. `Rozsah oblúka` exists only for an arc and carries the note `Od prvej po poslednú dieru.`
+
+- `Priemer` starts empty: coordinates must never come from a size nobody entered. Other defaults: full circle, 6 holes, start 0°, span 180°, center 0 / 0. `Vymazať` returns to them.
+- Text stays as typed. `12,` counts as 12, so the result does not flash while a decimal is typed. An empty field or a lone `-` means `Bez výsledku`.
+- Missing values are named in a neutral message, wrong ones in a red one and by a red field line.
+
+| Situation | Message |
+|---|---|
+| Arc above 350° and below 360° (`Overiť`) | `Krajné diery sú veľmi blízko pri sebe, skontrolujte rozsah oblúka.` |
+| Arc of exactly 360° (neutral) | `Rozsah 360° sa počíta ako plný kruh.` |
+
+**Keypad.** The bar names the field. The first key replaces a finished value, later ones append. `±` works for the start angle, X0 and Y0; `−5°` and `+5°` for both angles, with the span kept within 5° to 360°; the decimal point is off for the count.
+
+**Table.** `Diera`, `Uhol (°)`, `X (mm)`, `Y (mm)`, three decimals. The whole row selects the hole, with a real button in the first cell. The selected row has a `--raised` fill and a neutral bar.
+
+**Dial.** The crosshair is the center of the circle, not machine zero, and the drawing is not to scale.
+
+- A tap selects the nearest hole; nothing can be dragged. A tap never scrolls the page on phones. From 900px it scrolls the row into view.
+- Marker size follows the distance to the nearest neighbor (`holes.ts`), so all 24 numbers of a full circle fit. Holes too close together become dots; only the selected one keeps its number.
+- On small screens 24 markers cannot each have a 44px target. The table rows are the full-size alternative.
+
+**Tools.** Only `Vymazať`, on the right.
+
 ## Docked keypad on phones
 
-Up to 899px wide and from 560px high the keypad is docked (`useDock.ts`, `centering.css`; keep their limits equal). On lower screens it scrolls with the page.
+Up to 899px wide and from 560px high the keypad is docked (`useDock.ts`, `console.css`; keep their limits equal). On lower screens it scrolls with the page.
 
 - `Skryť klávesnicu` / `Zobraziť klávesnicu` folds it to its bar. Tapping a field unfolds it.
 - Scrolling on to the dial folds it if both do not fit. Typing alone never does.
@@ -150,6 +181,14 @@ Short, plain, factual labels. All user-facing text in Slovak, formal or imperson
 | `Chyba preloženia` | Largest fit error (`maxResidualUm`) |
 | `Vypočítané`, `Overiť`, `Bez výsledku` | Result status |
 | `Ďalší bod` | Next point |
+| `Rozstupová kružnica` | Bolt circle (PCD) module |
+| `Plný kruh`, `Oblúk` | Full circle, arc (`mode: 'circle'`, `'arc'`) |
+| `Priemer`, `Počet dier` | Bolt circle diameter, number of holes |
+| `Začiatočný uhol` | Angle of hole 1, `+X` = 0°, CCW |
+| `Rozsah oblúka` | Arc span from the first hole to the last |
+| `Stred X0`, `Stred Y0` | Center of the bolt circle |
+| `Poloha diery N` | Coordinates of hole N |
+| `Ďalšie pole` | Next field |
 | `Vymazať` | Clear |
 | `Legenda`, `Zavrieť` | Legend and its close button |
 | `Svetlý režim`, `Tmavý režim` | Theme toggle; names the theme it switches to (accessible label) |

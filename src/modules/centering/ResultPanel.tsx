@@ -1,48 +1,22 @@
 import { assessFit } from './fit';
-import { isUnfinished, parseNumber } from './input';
+import { isUnfinished, parseNumber } from '../../shared/console/input';
 import { formatMm, type CenteringResult } from './math';
 import { describeShift } from './shift';
 import { findDuplicateAngles, type CenteringState, type PointInput } from './state';
-import { StatusMessage, type Tone } from './StatusMessage';
+import { CompactReadout, NoValue, Readout, StatusLabel } from '../../shared/console/Readout';
+import { StatusMessage, type Tone } from '../../shared/console/StatusMessage';
 
 /** A real minus is as wide as the plus, so the sign cannot be overlooked. */
 const displayMm = (value: number) => formatMm(value).replace('-', '−');
 
-/** Dots and dashes instead of one bar, which would read as a minus sign. */
-export function NoValue() {
-  return (
-    <>
-      <span className="ctr-none" aria-hidden="true">
-        –.–––
-      </span>
-      <span className="ctr-hidden">bez hodnoty</span>
-    </>
-  );
-}
+/** The shift as printed on both axes; null without a result. */
+const axesOf = (result: CenteringResult) => ({
+  x: result.ok ? displayMm(result.shiftXMm) : null,
+  y: result.ok ? displayMm(result.shiftYMm) : null,
+});
 
-/** Seven characters and more need a smaller size to stay on one line. */
-function Coordinate({ value }: { value: number | null }) {
-  const text = value === null ? null : displayMm(value);
-  return (
-    <span className="ctr-value" data-long={(text && text.length > 6) || undefined}>
-      {text ?? <NoValue />}
-    </span>
-  );
-}
-
-/** Both coordinates in one line, for when the full result is scrolled away. */
 export function CompactResult({ result }: { result: CenteringResult }) {
-  return (
-    <div className="ctr-compact" aria-hidden="true">
-      <span>
-        X <Coordinate value={result.ok ? result.shiftXMm : null} />
-      </span>
-      <span>
-        Y <Coordinate value={result.ok ? result.shiftYMm : null} />
-      </span>
-      <span className="ctr-unit">mm</span>
-    </div>
-  );
+  return <CompactReadout {...axesOf(result)} />;
 }
 
 interface Message {
@@ -122,37 +96,16 @@ export function ResultPanel({ state, result }: ResultPanelProps) {
   const worst = state.points.findIndex((point) => point.id === fit?.worstId) + 1;
   const shift = result.ok ? describeShift(result) : null;
   const doubtful = noticeable || messages.some((message) => message.tone === 'warning');
-  const status = !result.ok
-    ? { key: 'none', label: 'Bez výsledku' }
-    : doubtful
-      ? { key: 'check', label: 'Overiť' }
-      : { key: 'ok', label: 'Vypočítané' };
+  const status = !result.ok ? 'none' : doubtful ? 'check' : 'ok';
 
   return (
     <section className="ctr-result" aria-labelledby="ctr-result-title">
       <div className="ctr-result-head">
         <h2 id="ctr-result-title">Posun vretena</h2>
-        <span className="ctr-state" data-state={status.key}>
-          {status.label}
-        </span>
+        <StatusLabel status={status} />
       </div>
 
-      <dl className="ctr-readout">
-        <div>
-          <dt>X</dt>
-          <dd>
-            <Coordinate value={result.ok ? result.shiftXMm : null} />
-            <span className="ctr-unit">mm</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Y</dt>
-          <dd>
-            <Coordinate value={result.ok ? result.shiftYMm : null} />
-            <span className="ctr-unit">mm</span>
-          </dd>
-        </div>
-      </dl>
+      <Readout {...axesOf(result)} />
 
       <div className="ctr-details">
         <dl className="ctr-meta">

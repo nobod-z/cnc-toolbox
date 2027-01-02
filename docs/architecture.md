@@ -11,6 +11,7 @@ A toolbox of independent workshop modules inside one small shell. Everything run
 | `src/modules/menu.ts` | Grouping and search for the module menu |
 | `src/modules/<id>/` | One module: its component, pure logic and tests |
 | `src/shared/` | Code used by both the shell and modules |
+| `src/shared/console/` | Console parts used by several modules; see "Shared console" |
 
 Dependencies point one way: `app` → `modules` → `shared`. Modules do not import from `app` or from each other. Tests follow the same rule. Logic that can be wrong (math, parsing) lives in pure `.ts` files without React, next to its tests.
 
@@ -28,7 +29,9 @@ Dependencies point one way: `app` → `modules` → `shared`. Modules do not imp
 
 To add a module, create `src/modules/<id>/` and add one entry to `modules`. Navigation uses plain hash links, so static hosting needs no rewrite rules. An empty or unknown hash shows `defaultModule`.
 
-Only `centering` is registered so far:
+Registered modules are `centering` (default) and `pcd`.
+
+`src/modules/centering/`:
 
 | File | Responsibility |
 |---|---|
@@ -36,14 +39,40 @@ Only `centering` is registered so far:
 | `shift.ts` | Shift as displayed: magnitude and direction |
 | `fit.ts` | Fit error as displayed, from the solver's residuals: largest error, 20 µm limit, likely wrong point from 5 points |
 | `label.ts` | Placement of the magnitude label on the dial, clear of the markers and the arrow |
-| `input.ts` | Parsing typed numbers, angle normalization, 5° drag step |
 | `state.ts` | State, reducer, stored-state validation, call into the solver |
-| `hold.ts` | Timer behind the 2 s hold |
-| `keys.ts` | Text editing done by the on-screen keypad |
-| `useDock.ts` | Hooks for the docked phone keypad: when it folds for the dial, when the compact X/Y strip shows |
 | `CenteringModule.tsx` | Wires state, persistence and layout; the other `.tsx` files are its parts |
 
 The result is computed on every render and never stored. Missing or invalid text reaches the solver as `NaN`, so it returns `NON_FINITE_INPUT` with the ids of those points. `state.ts` repeats the solver's 0.5° duplicate limit to name the colliding points; a test fails if the two drift apart.
+
+`src/modules/pcd/`:
+
+| File | Responsibility |
+|---|---|
+| `math.ts` | Hole coordinates on a circle or an arc; see "PCD math" |
+| `state.ts` | Inputs as text, defaults, stored-state validation, call into the solver, messages and the 350° warning limit |
+| `holes.ts` | Size, numbering and hit test of the hole markers |
+| `angle.ts` | Angle as displayed |
+| `PcdModule.tsx` | Wires state, persistence, selection and layout; the other `.tsx` files are its parts |
+
+Inputs are stored exactly as typed. The selected hole is not stored, and falls back to the last hole when the count drops.
+
+### Shared console
+
+`src/shared/console/`:
+
+| File | Responsibility |
+|---|---|
+| `input.ts` | Parsing typed numbers, angle normalization, 5° step |
+| `keys.ts` | Text editing done by the on-screen keypad |
+| `format.ts` | `formatMm`, and `displayMm` with a real minus |
+| `hold.ts`, `HoldButton.tsx` | The 2 s hold |
+| `useDock.ts` | Hooks for the docked phone keypad: when it folds for the dial, when the compact X/Y strip shows |
+| `Keypad.tsx`, `Readout.tsx`, `Segmented.tsx`, `StatusMessage.tsx` | Keypad, large and compact X/Y with the status, mode switch, messages |
+| `console.css` | Layout and styles of the above. A module imports it before its own CSS |
+
+- CSS classes here start with `ctr-`, read as "console". Classes of a new module need their own prefix, such as `pcd-`. `centering.css` shares the `ctr-` prefix for historical reasons.
+- All module CSS is loaded at once, so a module must scope its changes to shared classes, for example `.pcd .ctr-tools`.
+- `formatMm` also exists in `src/modules/centering/math.ts`. The two must stay identical; both are tested with the same table.
 
 ## PWA and caching
 
@@ -68,9 +97,9 @@ Vitest runs in plain Node. A test that needs a DOM, such as `HoldButton.test.ts`
 
 App code reaches `localStorage` only through `readStored` and `writeStored` in `src/shared/storage.ts`. The one exception is an inline script in `index.html`, which reads the theme key to set the theme before first paint.
 
-- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1` and `cnc-helper.centering.v1` (points as angle and typed reading, mode; a `snap` field from older versions is ignored). The prefix matters because sites on one origin share storage. It keeps the old project name `cnc-helper` on purpose: renaming it would orphan saved data.
+- Keys look like `cnc-helper.<name>.v<N>`. Keys in use: `cnc-helper.theme.v1`, `cnc-helper.centering.v1` (points as angle and typed reading, mode; a `snap` field from older versions is ignored) and `cnc-helper.pcd.v1` (mode and the six inputs as typed). The prefix matters because sites on one origin share storage. It keeps the old project name `cnc-helper` on purpose: renaming it would orphan saved data.
 - Values are JSON. The caller passes a `parse` function that validates the value or returns `undefined`.
-- Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory; the centering module also tells the user that measurements are not saved.
+- Missing, corrupted or blocked storage yields the fallback, and `writeStored` returns `false` when saving fails. The app must keep working in memory; the modules also tell the user that nothing is being saved.
 - When the stored shape changes incompatibly, bump `v<N>`. If the old data is worth keeping, read the old key once and convert it.
 - If the theme key or its format changes, update the inline script too.
 
@@ -172,3 +201,29 @@ Three distinct angles on a circle are never collinear, so only duplicate or near
 ### Display
 
 `formatMm` prints three decimals with an explicit sign: `+0.015`, `-0.015`. Anything that rounds to zero is `0.000`. Halves round away from zero, and non-finite values print `—`.
+
+## PCD math
+
+Implemented in `src/modules/pcd/math.ts`. `solvePcd(input)` returns the centers of N holes spaced evenly on a bolt circle or an arc.
+
+- Same machine view as centering: `+X` right, `+Y` up, 0° on `+X`, angles grow counterclockwise. Hole 1 lies at the start angle.
+- Lengths are in millimeters. The input is the diameter; a caller that has a radius doubles it.
+- `spanDeg` defaults to 360, a full circle. Anything smaller is an arc with a hole on both ends.
+
+```
+step = 360 / N            full circle
+step = span / (N − 1)     arc
+θ_i  = start + i·step     i = 0 … N−1, wrapped to [0, 360)
+x_i  = X0 + D/2·cos(θ_i)
+y_i  = Y0 + D/2·sin(θ_i)
+```
+
+Coordinates are not rounded; round only for display. The function never throws. It returns `{ ok: true, holes }` or `{ ok: false, error: { code, fields } }`. Checks run in this order:
+
+1. `NaN` or `Infinity` in any input → `NON_FINITE_INPUT`, with all offending fields. Pass missing text as `NaN`.
+2. Diameter of zero or less → `INVALID_DIAMETER`.
+3. N not a whole number from 3 to 24 → `INVALID_COUNT`.
+4. Span not above 0 and at most 360 → `INVALID_SPAN`.
+5. Inputs so large that the coordinates overflow → `NON_FINITE_INPUT`, without fields.
+
+The math does not know the hole size, so it cannot tell when holes overlap. An arc just under 360° puts the last hole almost on the first.

@@ -1,0 +1,761 @@
+/*
+ * Parts of the console shared by modules: layout, result, fields, keypad, dial and
+ * tools. The prefix "ctr-" stands for console here. Tokens come from app.css.
+ *
+ * Narrow screens: one column, with the keypad docked at the bottom.
+ * Wide screens: dial on the left, everything that is typed or read on the right.
+ */
+
+.ctr {
+  --key: 46px;
+  /* Height of the docked keypad with its bar, plus room for a focus ring. */
+  --dock: calc(4 * var(--key) + 4rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  max-width: 36rem;
+  min-height: calc(100dvh - var(--bar));
+  margin: 0 auto;
+}
+
+/* Takes the place of the full result under the bar; covers no layout space. */
+.ctr-compact {
+  position: fixed;
+  z-index: 2;
+  top: calc(var(--bar) + env(safe-area-inset-top));
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-5);
+  height: 48px;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg);
+  color: var(--text-muted);
+  line-height: 48px;
+}
+
+.ctr-compact .ctr-value {
+  color: var(--text);
+  font-size: 1.375rem;
+  line-height: inherit;
+}
+
+.ctr-compact .ctr-unit {
+  margin-left: auto;
+}
+
+/* Lets the dial sit between the fields and the docked keypad. */
+.ctr-side {
+  display: contents;
+}
+
+.ctr-stage {
+  order: 1;
+}
+
+.ctr-keypad {
+  order: 2;
+}
+
+.ctr-hidden,
+.ctr-segmented legend {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Numbers that change keep their width. */
+.ctr-value,
+.ctr-meta dd,
+.ctr-cell input,
+.ctr-key:not(.ctr-next),
+.ctr-dial text {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Result */
+
+.ctr-result {
+  padding: var(--space-2) var(--space-4) var(--space-1);
+}
+
+.ctr-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-muted);
+}
+
+.ctr-result h2 {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.ctr-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+
+/* Filled, half and empty: readable without color. */
+.ctr-state::before {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  content: '';
+}
+
+.ctr-state[data-state='ok'] {
+  color: var(--text);
+}
+
+.ctr-state[data-state='ok']::before {
+  background: currentColor;
+}
+
+.ctr-state[data-state='check'] {
+  color: var(--warning);
+}
+
+.ctr-state[data-state='check']::before {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+.ctr-readout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: var(--space-1) 0;
+}
+
+.ctr-readout > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+
+.ctr-readout > div + div {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--line-soft);
+}
+
+.ctr-readout dt {
+  font-weight: 600;
+}
+
+.ctr-readout dd {
+  display: contents;
+}
+
+.ctr-value {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  font-size: clamp(2rem, 11.5vw, 3.25rem);
+  white-space: nowrap;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.ctr-value[data-long] {
+  overflow-wrap: anywhere;
+  font-size: 1.75rem;
+  white-space: normal;
+}
+
+.ctr-none {
+  /* Keeps the dashes apart; joined they would look like one minus sign. */
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* Muted by weight and size too: a missing result must not compete with a real one. */
+.ctr-value .ctr-none {
+  font-size: 0.75em;
+}
+
+.ctr-unit {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.ctr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.ctr-meta div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.ctr-meta dd {
+  margin: 0;
+  color: var(--text);
+}
+
+/* Fits two lines at all times, so the rows below stay put while typing. */
+.ctr-details {
+  min-height: 2.9rem;
+}
+
+.ctr-messages:not(:empty) {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.ctr-alert {
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.ctr-status {
+  display: flex;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.ctr-status svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.ctr-status-info {
+  color: var(--text-muted);
+}
+
+.ctr-status-warning {
+  color: var(--warning);
+}
+
+.ctr-status-danger {
+  color: var(--danger);
+}
+
+/* Options: the chosen one is brighter and underlined. */
+
+.ctr-setup {
+  padding: var(--space-2) var(--space-4);
+  border-block: 1px solid var(--line-soft);
+}
+
+.ctr-setup .ctr-segmented > div {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.ctr-setup .ctr-segmented label {
+  flex: 1 1 auto;
+}
+
+.ctr-setup .ctr-option {
+  min-height: 44px;
+}
+
+.ctr-setup .ctr-segmented label + label {
+  border-left: 1px solid var(--line-soft);
+}
+
+.ctr-segmented {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ctr-segmented > div {
+  display: flex;
+}
+
+.ctr-segmented label {
+  position: relative;
+  cursor: pointer;
+}
+
+.ctr-segmented input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ctr-option {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ctr-segmented label:hover .ctr-option {
+  color: var(--text);
+}
+
+.ctr-segmented input:checked + .ctr-option {
+  background: var(--raised);
+  box-shadow: inset 0 -3px 0 var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ctr-segmented input:focus-visible + .ctr-option {
+  outline: 3px solid var(--text);
+  outline-offset: -3px;
+}
+
+/* Fields */
+
+/* Typing or tabbing to a control never leaves it behind the top bar or the docked keypad. */
+.ctr-cell input,
+.ctr-tools button {
+  scroll-margin: calc(var(--bar) + 4rem) 0 var(--dock);
+}
+
+.ctr-cell input {
+  display: block;
+  width: 100%;
+  height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  /* The line marks the cell as a field without boxing every number in. */
+  background: linear-gradient(var(--line), var(--line)) center bottom 8px / calc(100% - 1.5rem) 1px
+    no-repeat;
+  color: inherit;
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: right;
+}
+
+.ctr-cell input[aria-invalid='true'] {
+  background-image: linear-gradient(var(--danger), var(--danger));
+  background-size: calc(100% - 1.5rem) 2px;
+  color: var(--danger);
+}
+
+/* The cell the keypad types into, focused or not. */
+.ctr-cell[data-active] input {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background-image: none;
+}
+
+.ctr-cell input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.ctr-cell[data-active] input[aria-invalid='true'] {
+  outline-color: var(--danger);
+}
+
+.ctr-option:focus-visible,
+.ctr-tools > .ctr-button:focus-visible,
+.ctr-hold-button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Quiet buttons */
+
+.ctr-button {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ctr-button:hover {
+  background: var(--raised);
+}
+
+.ctr-button:disabled,
+.ctr-button[aria-disabled='true'] {
+  background: transparent;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* Keypad: cells of one block, divided by the background showing through. */
+
+.ctr-keypad {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-top: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.ctr-keypad-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: var(--space-4);
+}
+
+.ctr-keypad-bar h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ctr-keypad-bar .ctr-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  color: var(--text-muted);
+}
+
+.ctr-keypad-bar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.ctr-pad {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: 1px;
+}
+
+.ctr-keys,
+.ctr-actions {
+  display: grid;
+  grid-auto-rows: var(--key);
+  gap: 1px;
+}
+
+.ctr-keys {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ctr-key {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: var(--raised);
+  font-size: 1.375rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ctr-actions .ctr-key {
+  font-size: 1rem;
+}
+
+.ctr-key:hover {
+  background: var(--raised-hover);
+}
+
+.ctr-key:active {
+  background: var(--line);
+}
+
+.ctr-key:focus-visible {
+  outline-offset: -3px;
+}
+
+.ctr-next:focus-visible {
+  outline-color: var(--bg);
+  outline-offset: -6px;
+}
+
+.ctr-key:disabled {
+  background: transparent;
+  color: var(--line);
+  cursor: not-allowed;
+}
+
+.ctr-key svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+/* The only filled button on the screen. */
+.ctr-actions .ctr-next {
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ctr-actions .ctr-next:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+/* Dial */
+
+.ctr-stage {
+  border-top: 1px solid var(--line-soft);
+}
+
+.ctr-dial-box {
+  container-type: inline-size;
+  padding: var(--space-3);
+}
+
+.ctr-dial {
+  display: block;
+  width: 100%;
+  /* Swipes scroll the page. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ctr-dial text {
+  fill: var(--text);
+  font-size: 14px;
+  text-anchor: middle;
+}
+
+.ctr-dial .ctr-dial-note {
+  fill: var(--text-muted);
+}
+
+/* Lines stay hairlines at every size instead of scaling with the viewBox. */
+.ctr-dial :is(circle, line, path) {
+  vector-effect: non-scaling-stroke;
+}
+
+.ctr-dial-face,
+.ctr-dial-line,
+.ctr-tick,
+.ctr-reticle,
+.ctr-dial-ccw {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+/* Quieter than the ticks, still 3:1. */
+.ctr-dial-line {
+  stroke: color-mix(in srgb, var(--line) 80%, var(--bg));
+}
+
+.ctr-tick-major,
+.ctr-reticle {
+  stroke: var(--text-muted);
+}
+
+.ctr-dial-ccw-head {
+  fill: var(--text-muted);
+}
+
+/* On a large dial the marks and labels would grow with it; hit areas stay. */
+@container (min-width: 560px) and (min-height: 480px) {
+  .ctr-dial text {
+    font-size: 9px;
+  }
+}
+
+/* Dial tools */
+
+.ctr-tools {
+  display: flex;
+  /* Help left, clear right, away from a stray thumb. */
+  justify-content: space-between;
+  padding: 0 var(--space-1);
+  border-top: 1px solid var(--line-soft);
+}
+
+.ctr-hold {
+  position: relative;
+}
+
+.ctr-hold-button {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The fill shows time left, so it also runs with reduced motion. */
+.ctr-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--danger);
+  opacity: 0.4;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.ctr-hold-button[data-holding] .ctr-hold-fill {
+  transform: scaleX(1);
+  /* Same duration as HOLD_MS in HoldButton.tsx. */
+  transition: transform 2000ms linear;
+}
+
+.ctr-hold-label {
+  position: relative;
+}
+
+/* Floats above the button, so showing it moves nothing. */
+.ctr-hold-hint {
+  position: absolute;
+  right: var(--space-3);
+  bottom: 100%;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+@media (max-height: 700px) {
+  .ctr {
+    --key: 46px;
+  }
+
+  .ctr-result {
+    padding-block: var(--space-2) 0;
+  }
+}
+
+/* A docked keypad would leave no room on a phone held sideways. */
+@media (max-width: 899px) and (max-height: 559px) {
+  .ctr-keypad {
+    position: static;
+  }
+}
+
+@media (max-width: 899px) {
+  .ctr-keypad[data-folded] .ctr-pad {
+    display: none;
+  }
+
+  /* Keeps the tools apart from the bar of the docked keypad. */
+  .ctr-tools {
+    padding-bottom: var(--space-2);
+  }
+}
+
+@media (max-width: 359px) {
+  .ctr-setup {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (min-width: 900px) {
+  .ctr-compact,
+  .ctr-keypad-bar .ctr-button {
+    display: none;
+  }
+
+  .ctr-keypad-bar {
+    min-height: 36px;
+  }
+
+  .ctr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    max-width: none;
+    height: calc(100dvh - var(--bar));
+  }
+
+  .ctr-side {
+    display: flex;
+    flex-direction: column;
+    grid-row: 1;
+    grid-column: 2;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    min-height: 0;
+    border-left: 1px solid var(--line-soft);
+  }
+
+  .ctr-stage {
+    display: flex;
+    flex-direction: column;
+    grid-row: 1;
+    grid-column: 1;
+    min-height: 0;
+    border-top: 0;
+  }
+
+  .ctr-dial-box {
+    container-type: size;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ctr-dial {
+    height: 100%;
+  }
+}
+
+/* Room to read from a step away. */
+@media (min-width: 1200px) {
+  .ctr {
+    grid-template-columns: minmax(0, 1fr) 30rem;
+  }
+
+  .ctr-value {
+    font-size: 3.75rem;
+  }
+
+  .ctr-value[data-long] {
+    font-size: 2.75rem;
+  }
+
+  .ctr-result h2,
+  .ctr-state,
+  .ctr-meta,
+  .ctr-status,
+  .ctr-unit,
+  .ctr-option,
+  .ctr-button {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 840px) {
+  .ctr {
+    --key: 54px;
+  }
+}

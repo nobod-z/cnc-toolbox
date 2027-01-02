@@ -1,15 +1,16 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { readStored, writeStored } from '../../shared/storage';
+import '../../shared/console/console.css';
 import './centering.css';
 import { Dial } from './Dial';
 import { assessFit } from './fit';
-import { HoldButton } from './HoldButton';
+import { HoldButton } from '../../shared/console/HoldButton';
 import { Keypad } from './Keypad';
 import { Legend } from './Legend';
 import type { CenteringMode } from './math';
 import { PointList, type Field } from './PointList';
 import { CompactResult, ResultPanel } from './ResultPanel';
-import { Segmented } from './Segmented';
+import { Segmented } from '../../shared/console/Segmented';
 import {
   centeringReducer,
   createDefaultState,
@@ -19,8 +20,8 @@ import {
   STORAGE_KEY,
   toStored,
 } from './state';
-import { StatusMessage } from './StatusMessage';
-import { useFoldForDial, useScrolledAway } from './useDock';
+import { StatusMessage } from '../../shared/console/StatusMessage';
+import { useFoldForDial, useScrolledAway } from '../../shared/console/useDock';
 
 const MODES: readonly { value: CenteringMode; label: string }[] = [
   { value: 'hole', label: 'Diera' },
