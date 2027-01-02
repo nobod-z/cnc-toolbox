@@ -28,11 +28,6 @@
   font-size: 1.25rem;
 }
 
-.pcd-note {
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-}
-
 /* Hole table */
 
 .pcd-holes {
@@ -383,7 +378,6 @@
   }
 
   .pcd-field label,
-  .pcd-note,
   .pcd-holes thead th {
     font-size: 1rem;
   }

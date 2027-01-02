@@ -57,17 +57,11 @@ export function Fields({ state, activeField, invalid, onMode, onActivate, onType
               data-cell={field}
               maxLength={MAX_INPUT_LENGTH}
               aria-invalid={invalid.includes(field)}
-              aria-describedby={field === 'spanDeg' ? 'pcd-span-note' : undefined}
               value={state[field]}
               onFocus={() => onActivate(field)}
               onClick={() => onActivate(field)}
               onChange={(event) => onType(field, event.target.value)}
             />
-            {field === 'spanDeg' && (
-              <span id="pcd-span-note" className="pcd-note">
-                Od prvej po poslednú dieru.
-              </span>
-            )}
           </div>
         ))}
       </div>

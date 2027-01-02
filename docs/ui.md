@@ -126,7 +126,7 @@ Keypad, dock, result, fields, mode switch, dial lines and hold button are shared
 
 **Result.** Title `Poloha diery N`, status, X and Y of the selected hole through `displayMm`, then `Uhol` and messages. Same statuses, `–.–––` and no old coordinates, as in centering. If one of X and Y needs the smaller size, both get it; from 1200px that size is 40px here, so that `−1234.567` stays on one line.
 
-**Inputs.** `Plný kruh` / `Oblúk`, then a two-column grid. `Rozsah oblúka` exists only for an arc and carries the note `Od prvej po poslednú dieru.`
+**Inputs.** `Plný kruh` / `Oblúk`, then a two-column grid. `Rozsah oblúka` exists only for an arc.
 
 - `Priemer` starts empty: coordinates must never come from a size nobody entered. Other defaults: full circle, 6 holes, start 0°, span 180°, center 0 / 0. `Vymazať` returns to them.
 - Text stays as typed. `12,` counts as 12, so the result does not flash while a decimal is typed. An empty field or a lone `-` means `Bez výsledku`.

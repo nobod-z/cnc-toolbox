@@ -144,6 +144,12 @@ describe('result', () => {
     expect(rows().map((row) => row[1])).toEqual(['0.000', '90.000', '180.000', '270.000']);
   });
 
+  it('shows the span field without a helper note or a dangling description', () => {
+    open({ diameterMm: '100', mode: 'arc' });
+    expect(find('.pcd-fields').textContent).not.toContain('Od prvej');
+    expect(all('.pcd-field [aria-describedby]')).toEqual([]);
+  });
+
   it('lists all 24 holes', () => {
     open({ diameterMm: '100', count: '24' });
     expect(rows()).toHaveLength(24);
