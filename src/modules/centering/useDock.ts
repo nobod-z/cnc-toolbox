@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useState, type RefObject } from 'react';
 
-/** Below this width the keypad is docked; the same limit as in centering.css. */
-const PHONE = '(max-width: 899px)';
+/** Where the keypad is docked over the page; the same limits as in centering.css. */
+const DOCKED = '(max-width: 899px) and (min-height: 560px)';
 /** Top bar plus the compact result, in CSS pixels. */
 const TOP_PX = 104;
+/** Scrolling down by less than this is not yet a move to the dial. */
+const SCROLL_PX = 24;
 
 /** True while the element is scrolled out above the visible area, on phones only. */
 export function useScrolledAway(root: RefObject<HTMLElement | null>, selector: string): boolean {
@@ -21,22 +23,30 @@ export function useScrolledAway(root: RefObject<HTMLElement | null>, selector: s
   return away;
 }
 
-/** Calls onFold when the dial comes into view on a phone too short for dial and open keypad. */
-export function useFoldForDial(stage: RefObject<HTMLElement | null>, onFold: () => void): void {
-  const fold = useRef(onFold);
+/**
+ * Folds the open keypad when the user scrolls on to the dial and both do not fit.
+ * Measured from where the keypad was opened, so it also works when a tap in a field
+ * opened it with the dial already close, and typing alone never folds it.
+ */
+export function useFoldForDial(
+  stage: RefObject<HTMLElement | null>,
+  folded: boolean,
+  onFold: () => void,
+): void {
+  const fold = useEffectEvent(onFold);
   useEffect(() => {
-    const target = stage.current;
-    if (!target || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry!.isIntersecting || !window.matchMedia(PHONE).matches) return;
-        const keypad = document.querySelector('.ctr-keypad')?.getBoundingClientRect().height ?? 0;
-        if (window.innerHeight - TOP_PX - keypad < entry!.boundingClientRect.height) fold.current();
-      },
+    if (folded) return;
+    let from = window.scrollY;
+    const onScroll = () => {
+      from = Math.min(from, window.scrollY);
+      const dial = stage.current?.getBoundingClientRect();
+      if (!dial || window.scrollY - from < SCROLL_PX || !window.matchMedia(DOCKED).matches) return;
       // Counts from the middle of the screen, so a glimpse of the dial is not enough.
-      { rootMargin: '0px 0px -50% 0px' },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [stage]);
+      if (dial.top > window.innerHeight / 2) return;
+      const keypad = document.querySelector('.ctr-keypad')?.getBoundingClientRect().height ?? 0;
+      if (window.innerHeight - TOP_PX - keypad < dial.height) fold();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [stage, folded]);
 }

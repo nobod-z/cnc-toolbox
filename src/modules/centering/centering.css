@@ -7,6 +7,8 @@
 
 .ctr {
   --key: 46px;
+  /* Height of the docked keypad with its bar, plus room for a focus ring. */
+  --dock: calc(4 * var(--key) + 4rem + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   max-width: 36rem;
@@ -336,6 +338,13 @@
 
 /* Points */
 
+/* Typing or tabbing to a control never leaves it behind the top bar or the docked keypad. */
+.ctr-points :is(input, button),
+.ctr-add,
+.ctr-tools button {
+  scroll-margin: calc(var(--bar) + 4rem) 0 var(--dock);
+}
+
 .ctr-points {
   width: 100%;
   border-collapse: collapse;
@@ -409,8 +418,6 @@
 }
 
 .ctr-points input {
-  /* Clears the top bar and the docked keypad when scrolled to. */
-  scroll-margin: calc(var(--bar) + 4rem) 0 calc(4 * var(--key) + 4rem);
   display: block;
   width: 100%;
   height: var(--touch);
@@ -494,7 +501,9 @@
 
 .ctr-point-number:focus-visible,
 .ctr-remove:focus-visible,
-.ctr-option:focus-visible {
+.ctr-option:focus-visible,
+.ctr-tools > .ctr-button:focus-visible,
+.ctr-hold-button:focus-visible {
   outline-offset: -3px;
 }
 
@@ -896,6 +905,11 @@
 @media (max-width: 899px) {
   .ctr-keypad[data-folded] .ctr-pad {
     display: none;
+  }
+
+  /* Keeps legend and clear apart from the bar of the docked keypad. */
+  .ctr-tools {
+    padding-bottom: var(--space-2);
   }
 }
 

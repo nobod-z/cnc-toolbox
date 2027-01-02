@@ -45,8 +45,8 @@ export function CenteringModule() {
     if (state !== initial) setSaveFailed(!writeStored(STORAGE_KEY, toStored(state)));
   }, [state, initial]);
 
-  // On short phones the open keypad would cover the dial, so it steps aside once.
-  useFoldForDial(stage, () => setFolded(true));
+  // On short phones the open keypad would cover the dial, so it steps aside.
+  useFoldForDial(stage, folded, () => setFolded(true));
 
   const result = solveState(state);
   const fit = result.ok ? assessFit(result) : null;

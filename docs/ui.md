@@ -2,17 +2,21 @@
 
 **CNC Toolbox** is the user-facing name. Storage keys keep the older `cnc-helper.` prefix.
 
-This file is the source of truth for all current and future UI. The app is a calm workshop tool, read at arm's length, in bad light, with dirty or gloved hands. The numbers and the dial carry the attention.
+This file is the source of truth for all current and future UI. The app is a calm workshop instrument, read at arm's length, in bad light, with dirty or gloved hands. The numbers and the dial carry the attention.
 
-**Status.** Implemented: shell, module menu, both themes and the centering screen.
-
-Visual reference: the "Combined" and "Style handoff" frames on the design canvas, <https://claude.ai/artifact/FWXgWAg22JAKBf6gze3sVK> (private to the owner). This file and the code win over the canvas.
+**Status.** Implemented: shell, module menu, both themes and the centering screen. The code wins where the two differ; fix this file then. The earlier design canvas (cards, orange accent, DM Sans) no longer applies.
 
 ## Character
 
-- Flat, rounded surfaces told apart by tone. No shadows, gradients, glow, glass effects, emoji or hype copy.
-- One accent (orange), two roles: (1) what is selected or focused, (2) the resultant shift vector. Nothing else.
-- One signature detail: large X and Y numbers above a crosshair dial in native SVG.
+- One flat surface divided by hairlines. No cards, shadows, gradients, glow, glass effects, emoji or hype copy.
+- The interface is neutral. One accent, the blue of the result arrow, marks the result and what is being worked on right now. Its only places:
+  1. the shift vector on the dial (arrow, or a dot for zero shift),
+  2. the outline of the active field,
+  3. the selected point marker,
+  4. the underline of the selected `Diera` / `Čap`,
+  5. the `Ďalší bod` button, the only filled button on the screen.
+- Everything else stays neutral: X/Y, all other text, the magnitude label beside the arrow, dial lines, and focus rings outside the fields.
+- One signature detail: large X and Y numbers next to a crosshair dial in native SVG.
 - Status never relies on color alone. Pair it with text or a shape.
 - No decorative charts, stat tiles, avatars or filler data.
 
@@ -22,86 +26,112 @@ Dark is the default, light is for bright halls. Define both as CSS custom proper
 
 | Variable | Dark | Light | Use |
 |---|---|---|---|
-| `--bg` | `#131314` | `#f2f2f3` | Page |
-| `--side` | `#181819` | `#ffffff` | Sidebar, phone header |
-| `--surface` | `#1c1c1e` | `#ffffff` | Cards |
-| `--inset` | `#242426` | `#ececee` | Buttons, table rows, selected menu item |
-| `--text` | `#f5f5f6` | `#141416` | Text, icons |
-| `--text-muted` | `#a1a1a6` | `#56565c` | Secondary text, major ticks |
-| `--line` | `#74747b` | `#77777e` | Input borders, dial ring, handle outlines, minor ticks |
-| `--line-soft` | `#333336` | `#dcdce0` | Hairline dividers |
-| `--accent` | `#ff8a50` | `#b8470f` | Selection, focus, shift vector |
-| `--on-accent` | `#161210` | `#ffffff` | Text on an accent fill |
-| `--warning` | `#ffe066` | `#6b5600` | Result usable but doubtful |
+| `--bg` | `#0b0c0e` | `#f6f7f8` | Page; text on an accent fill |
+| `--raised` | `#17191c` | `#e6e9ec` | Keys, active row, selected option |
+| `--raised-hover` | `#212429` | `#d9dde1` | Hovered key |
+| `--text` | `#eceef0` | `#111315` | Text, icons, focus ring |
+| `--text-muted` | `#adb4bb` | `#3e444a` | Secondary text, major ticks, idle marker outline |
+| `--line` | `#7b838b` | `#646b73` | Field lines, frames, dial ring, minor ticks, disabled keys |
+| `--line-soft` | `#23262a` | `#d3d7db` | Hairline dividers |
+| `--accent` | `#6ea8ff` | `#0b57c9` | The five places above |
+| `--warning` | `#f2d565` | `#6b5600` | Result usable but doubtful |
 | `--danger` | `#ff8a80` | `#b00030` | Invalid input, no result, hold-to-clear fill |
 
-Text needs at least 4.5:1, meaningful lines and graphics 3:1. In light theme `--accent` on `--inset` is 4.51:1, so do not lighten either. Buttons are filled and borderless; their label identifies them.
+Text needs at least 4.5:1, meaningful lines and graphics 3:1. The tightest pairs, on `--raised`: accent 7.3 dark and 5.4 light, muted text 8.4 and 8.1. Dial axes are `--line` mixed 80% with `--bg`, just above 3:1, so do not lighten them.
 
 If `--bg` changes, update `src/app/theme.ts`, `index.html` (meta `theme-color`) and the manifest in `vite.config.ts` to match.
 
 ## Shape, space, type
 
-- Radius: cards `14px`, controls and table rows `12px`, tags `8px`, dial handles round.
-- Spacing only from `--space-1` to `--space-6` (4, 8, 12, 16, 24, 32px). Card padding 16px, gap between cards 12px.
-- Touch targets at least 44px; buttons use `--touch: 48px`, keypad keys 56px.
-- Font: **DM Sans**, bundled from `@fontsource-variable/dm-sans`. No Google Fonts link: the app is offline-first.
-- Sizes: page title 24/600, card title 16/600, body 16, table reading 20/600, keypad 22, labels and tags 13, result 56/600.
-- DM Sans has no tabular figures. Changing numbers (readout, inputs, dial) use `--font-num` (system UI) with `font-variant-numeric: tabular-nums`.
+- Radius `--radius: 4px` for framed controls and the legend; dial markers are round; rows and keys are square.
+- Spacing only from `--space-1` to `--space-5` (4, 8, 12, 16, 24px).
+- Touch targets at least 44px; `--touch` is 48px. Keypad keys are 46px high, 54px from 1200 × 840px.
+- Font: **Archivo** (variable), bundled from `@fontsource-variable/archivo`. No Google Fonts link: the app is offline-first.
+- There is no separate number font. Numbers that change use Archivo with `font-variant-numeric: tabular-nums`; inputs need `font-family: inherit`. Before changing the font, check that it has tabular figures, Slovak diacritics and no gap after the decimal point: a monospace font that printed `0. 015` was rejected.
+- Results use a real minus (`−`), as wide as the plus.
+
+| Text | Below 1200px | From 1200px |
+|---|---|---|
+| X/Y value, weight 500 | 32–52px, by screen width | 60px |
+| X/Y from 7 characters | 28px | 44px |
+| Reading / angle in the table | 20 / 16px | 22 / 18px |
+| Labels, status, options, messages | 13–15px | 16px |
+| Module title | 16px, weight 600 | 16px |
 
 ## Shell and module menu
 
-The app will have many modules. The menu is built from `src/modules/registry.ts`; add a `group` field (Slovak heading) to `ModuleDefinition`.
+The app will have many modules. The menu is built from `src/modules/registry.ts`.
 
-- From 800px: left sidebar 220px with brand, theme toggle, search, then modules under group headings.
-- Below 800px: header with a `Menu` button (`aria-expanded`), brand and theme toggle. The button shows the same search and list; choosing a module or pressing `Escape` closes it.
-- Items are links (`#/<id>`). The current one has `aria-current="page"`, `--inset` fill, weight 600 and a 3px accent bar on the left.
+- A 56px top bar at every width: `Menu` button, module name as `h1`, theme toggle. From 900px the brand stands before the name.
+- The menu is a native popover under the bar, so the browser handles `Escape`, outside clicks and focus return. Choosing a module closes it.
+- Items are links (`#/<id>`) with name and short description. The current one has `aria-current="page"` and a `--raised` fill.
 - Search (`Hľadať modul`) ignores case and diacritics. No match: `Žiadny modul nevyhovuje.`
 - Show only modules that exist. Show group headings from two groups and search from six modules.
-- Bracketed names on the canvas (`[Závity]`, `[Tolerancie]`, ...) are examples. Never ship them.
 
 ## Module page layout
 
-Every module follows this order:
+Reading, typing and the result stay on one screen. Layouts must work at 320px with no horizontal overflow.
 
-1. Title.
-2. **Result**: large numbers and a status tag.
-3. **Picture**: one SVG that explains the result, if it helps.
-4. **Inputs**: table, keypad.
-5. Legend and the destructive action last.
+| Width | Layout |
+|---|---|
+| up to 899px | One column, at most 576px wide: result, inputs, picture, tools. Keypad docked at the bottom |
+| 900–1199px | Picture left, 400px panel right with result, inputs and keypad |
+| from 1200px | The same with a 480px panel and larger text |
 
-From 1000px: two columns (result and picture left, inputs right). Below that: one column in the order above. Layouts must work at 320px with no horizontal overflow.
+From 900px the page itself does not scroll. If the panel is too short, it scrolls behind its keypad.
 
 ## Centering module
 
-**Result card.** Title `Posun vretena` and the status tag (`OK`, `Overiť`, `Bez výsledku`). X and Y on their own rows, each between hairlines: axis letter left, value right-aligned, unit `mm`. Below: `Veľkosť` and `Smer`.
+**Result.** Title `Posun vretena` and the status. X and Y side by side, axis and `mm` above the value. Below: `Veľkosť`, `Smer` and, from 4 points, `Chyba preloženia`. Then messages.
 
-- Millimeters through `formatMm`; magnitude and direction through `describeShift`. Do not reimplement either.
-- Without a valid result show `—`; never keep old coordinates. At `0.000` show no direction.
-- Under the result: `Ovalita / max. chyba` (from 4 points) and the status messages, as today in `ResultPanel.tsx`.
+| Status | Shape | When |
+|---|---|---|
+| `Vypočítané` | filled dot | Valid result, no doubts |
+| `Overiť` | half dot, `--warning` | Valid, but a warning applies |
+| `Bez výsledku` | empty dot | No valid result |
 
-**Dial card.** Title `Rozloženie bodov`, the dial, then presets `3×120°`, `4×90°`, `Oblúk 180°` and the drag snap control (`5°`, `15°`, `Voľne`).
+- Coordinates through `formatMm`; magnitude and direction through `describeShift`. Do not reimplement either.
+- Without a value show a muted `–.–––` with spaced dashes, never one bar that reads as a minus. Screen readers get `bez hodnoty`. Never keep old coordinates. At zero shift there is no direction.
+- Space for two lines below the values is reserved, so the table does not jump while typing.
 
-- Dial face `--bg` with a `--line` ring, ticks, thin crosshair, center mark. `+X` right with `C0°`, `+Y` up, `CCW`.
-- SVG `y` points down while machine `+Y` points up: negate `y`.
-- Idle handle: `--inset` disc with `--line` outline. Active handle: accent fill, larger or ringed, drawn on top. Hit area at least 44px.
-- Shift vector in accent with its mm callout on the opposite side of the center; a dot when zero.
-- Keep dragging. A swipe on the dial outside a handle scrolls the page.
+**Fit error** (`fit.ts`). With 4 points show only the largest error: the pattern of errors then depends on the angles alone, so no point can be blamed. From 5 points the table gets a `Chyba (µm)` column. At `RESIDUAL_LIMIT_UM` (20 µm) the result becomes `Overiť`, and if one point stands out it is marked with an icon and `Skontrolujte bod N.` It is a hint, not proof.
 
-**Points card.** Title `Merané body`, the `Diera` / `Čap` segmented control, then a real `<table>` (`Bod`, `Uhol (°)`, `Odchýlka (µm)`) with rows as rounded `--inset` strips. Selecting a row selects its handle. Angles stay editable. Keep add and remove point.
+**Points.** The framed `Diera` / `Čap` control, then a real `<table>`: `Bod`, `Uhol (°)`, `Odchýlka (µm)`, remove. `+ Pridať bod` puts a point in the middle of the largest gap; 3 to 12 points.
 
-**Keypad card.** `Bod N`, `−5°`, `+5°`; keys `1`–`9`, `±`, `0`, `.`; `Zmazať znak`, `Ďalší bod`. It types into the selected reading.
+- There are no presets. The module starts with 3 points at 0°, 120° and 240°.
+- Exactly one cell is active, angle or reading. It has a 2px accent outline, 3px while focused.
+- An empty reading stays empty, without a placeholder: a typed `0` is a measurement.
 
-- Readings stay real `<input>` elements with `inputmode="none"`, so a hardware keyboard works and the phone keyboard stays closed.
-- Keypad presses do not steal focus from the input.
-- Text stays exactly as typed, including unfinished values such as `-` or `12,`. Accept comma and dot. Placeholder `0` is not a reading.
-- A preset clears the readings.
+**Keypad.** Its bar names the target: `Bod N · odchýlka` or `Bod N · uhol`. Keys `7 8 9 / 4 5 6 / 1 2 3 / ± 0 .`, then delete, `−5°`, `+5°`, `Ďalší bod`.
 
-**Clear and legend.** `Vymazať` needs an uninterrupted 2 s hold by pointer, `Enter` or `Space`; early release shows `Podržte 2 s pre vymazanie`. Keep the `Legenda` disclosure.
+- It types into the active cell. `−5°` and `+5°` work only on angles, `±` only on readings.
+- The first key typed into a finished angle replaces it. `Ďalší bod` moves down the same column.
+- Cells stay real `<input>` elements with `inputmode="none"`, so a hardware keyboard works and the phone keyboard stays closed. Keys do not steal focus.
+- Text stays exactly as typed, including unfinished values such as `-` or `12,`. Accept comma and dot.
+
+**Dial.** `+X` right with `C0°`, `+Y` up, `CCW`. SVG `y` points down while machine `+Y` points up: negate `y`.
+
+- Dragging always snaps to 5° (`ANGLE_STEP_DEG`); there is no setting. Typed angles are never rounded to it.
+- Tapping a marker activates its reading, dragging activates its angle. The active marker is larger, ringed and drawn on top. Hit area at least 44px.
+- The magnitude label sits beside the arrow tip (`label.ts`): never on a marker or the arrow, and off the X axis where possible, because the line before the number would read as a minus.
+- A swipe on the dial outside a marker scrolls the page.
+
+**Tools.** Below the dial: `Legenda` left, `Vymazať` right. The legend is a native popover with its own `Zavrieť`. `Vymazať` needs an uninterrupted 2 s hold by pointer, `Enter` or `Space`; early release shows `Podržte 2 s pre vymazanie`. It restores the starting state: 3 empty points and `Diera`.
+
+## Docked keypad on phones
+
+Up to 899px wide and from 560px high the keypad is docked (`useDock.ts`, `centering.css`; keep their limits equal). On lower screens it scrolls with the page.
+
+- `Skryť klávesnicu` / `Zobraziť klávesnicu` folds it to its bar. Tapping a field unfolds it.
+- Scrolling on to the dial folds it if both do not fit. Typing alone never does.
+- Scrolled to the end, the dial and the tools are clear of the dock, with 8px below the buttons.
+- Anything focused stays visible: controls that can end up behind the dock carry `scroll-margin` with `--dock`. Add new ones to that rule.
+- Once the full result is scrolled away, a 48px strip with X and Y stays under the top bar. It is a visual copy, hidden from screen readers.
 
 ## Accessibility and motion
 
-- Everything works by keyboard with a visible 3px accent focus ring.
-- Native controls: `<button>`, `<a>`, `<input>`, radio groups for segmented controls.
+- Everything works by keyboard with a visible 3px focus ring: accent in the fields, `--text` elsewhere, `--bg` inside the filled button.
+- Native controls: `<button>`, `<a>`, `<input>`, radio groups for segmented controls, popovers for menu and legend.
 - Icons are inline stroke SVG, `aria-hidden` next to text, labelled when alone.
 - The only motion is the hold-to-clear fill. Anything else must be functional, brief and respect `prefers-reduced-motion`.
 
@@ -116,14 +146,16 @@ Short, plain, factual labels. All user-facing text in Slovak, formal or imperson
 | `Čap` | Boss or pin (`mode: 'boss'`) |
 | `Odchýlka (µm)` | Dial reading in micrometers |
 | `Posun vretena` | Spindle shift |
-| `Vymazať` | Clear or delete |
-| `Ovalita / max. chyba` | `maxResidualUm` |
 | `Veľkosť`, `Smer` | Length and direction of the shift |
-| `OK`, `Overiť`, `Bez výsledku` | Result status |
+| `Chyba preloženia` | Largest fit error (`maxResidualUm`) |
+| `Vypočítané`, `Overiť`, `Bez výsledku` | Result status |
+| `Ďalší bod` | Next point |
+| `Vymazať` | Clear |
+| `Legenda`, `Zavrieť` | Legend and its close button |
 | `Svetlý režim`, `Tmavý režim` | Theme toggle; names the theme it switches to (accessible label) |
 
 `narrowArcWarning` also fires for a wide arc with two points almost together, so its text is: `Body sú nevhodne rozložené, výsledok môže byť nepresný.`
 
 ## Checking UI changes
 
-`npm run typecheck`, `npm run test`, `npm run build`; both themes at 320, 375 and 1280px with no overflow or console errors; builds for `/` and `/cnc-toolbox/` work offline.
+`npm run typecheck`, `npm run test`, `npm run build`; both themes at 320 × 568, 375 × 667, 390 × 800 and 1440 × 900 with no overflow or console errors, on phones also scrolled to the end with the keypad open and folded; builds for `/` and `/cnc-toolbox/` work offline.

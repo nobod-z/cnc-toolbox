@@ -1,6 +1,8 @@
-import { createElement } from 'react';
+// @vitest-environment happy-dom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CenteringModule } from './CenteringModule';
 import { Dial } from './Dial';
 import { ResultPanel } from './ResultPanel';
@@ -195,7 +197,12 @@ describe('shift readout and callout', () => {
 });
 
 describe('CenteringModule', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('renders defaults when storage is unavailable', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('blocked');
+    });
     const html = renderToStaticMarkup(createElement(CenteringModule));
     expect(html).not.toContain('placeholder');
     expect(html).toContain('aria-disabled="true"');
@@ -203,5 +210,167 @@ describe('CenteringModule', () => {
     for (const copy of ['Diera', 'Čap', 'Odchýlka (µm)', 'Posun vretena', 'Veľkosť', 'Smer', 'Vymazať']) {
       expect(html).toContain(copy);
     }
+  });
+});
+
+describe('keypad, dock and legend', () => {
+  let root: Root;
+  /** Whether the keypad is docked, i.e. the screen is narrow and not too low. */
+  let docked: boolean;
+  let onIntersect: (isIntersecting: boolean, top: number) => void;
+
+  const find = <T extends Element = HTMLElement>(selector: string): T => {
+    const element = document.querySelector<T>(selector);
+    if (!element) throw new Error(`Missing ${selector}`);
+    return element;
+  };
+  const key = (name: string): HTMLButtonElement => {
+    const match = [...document.querySelectorAll<HTMLButtonElement>('.ctr-keypad button')].find(
+      (button) => (button.getAttribute('aria-label') ?? button.textContent) === name,
+    );
+    if (!match) throw new Error(`Missing key ${name}`);
+    return match;
+  };
+  const press = (...names: string[]) => names.forEach((name) => act(() => key(name).click()));
+  const cell = (name: string) => find<HTMLInputElement>(`[data-cell="${name}"]`);
+  const tap = (name: string) => act(() => cell(name).click());
+  const title = () => find('#ctr-keypad-title').textContent;
+  const isFolded = () => find('.ctr-keypad').hasAttribute('data-folded');
+  const set = (name: 'scrollY' | 'innerHeight', value: number) =>
+    Object.defineProperty(window, name, { value, configurable: true, writable: true });
+  /** Scrolls the page to y; the dial section starts 500px down and is 380px high. */
+  const scroll = (y: number) => {
+    set('scrollY', y);
+    act(() => void window.dispatchEvent(new Event('scroll')));
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('matchMedia', () => ({ matches: docked }));
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          onIntersect = (isIntersecting, top) =>
+            act(() => callback([{ isIntersecting, boundingClientRect: { top } }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    Element.prototype.scrollIntoView = vi.fn();
+    localStorage.clear();
+    docked = true;
+    set('scrollY', 0);
+    set('innerHeight', 667);
+    const container = document.createElement('div');
+    document.body.replaceChildren(container);
+    root = createRoot(container);
+    act(() => root.render(createElement(CenteringModule)));
+    vi.spyOn(find('.ctr-stage'), 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 500 - window.scrollY, 375, 380),
+    );
+    vi.spyOn(find('.ctr-keypad'), 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 0, 375, 232),
+    );
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('starts on the first reading, where the angle keys are off', () => {
+    expect(title()).toBe('Bod 1 · odchýlka');
+    expect(key('Zmenšiť uhol o 5 stupňov').disabled).toBe(true);
+    expect(key('Zväčšiť uhol o 5 stupňov').disabled).toBe(true);
+    press('1', '5', 'Zmeniť znamienko');
+    expect(cell('p1-reading').value).toBe('-15');
+  });
+
+  it('edits the chosen angle: the first key replaces it, decimals stay exact', () => {
+    tap('p2-angle');
+    expect(title()).toBe('Bod 2 · uhol');
+    expect(key('Zmeniť znamienko').disabled).toBe(true);
+    press('3', '7', 'Desatinná bodka', '2');
+    expect(cell('p2-angle').value).toBe('37.2');
+    press('Zväčšiť uhol o 5 stupňov');
+    expect(cell('p2-angle').value).toBe('42.2');
+  });
+
+  it('outlines exactly one cell and moves down the same column', () => {
+    const outlined = () =>
+      [...document.querySelectorAll('.ctr-cell[data-active] input')].map((input) =>
+        input.getAttribute('data-cell'),
+      );
+    tap('p2-angle');
+    press('Ďalší bod');
+    expect(outlined()).toEqual(['p3-angle']);
+    press('Ďalší bod');
+    expect(outlined()).toEqual(['p1-angle']);
+  });
+
+  it('folds and unfolds by its button and unfolds on a tap in a field', () => {
+    const hide = key('Skryť klávesnicu');
+    expect(hide.getAttribute('aria-expanded')).toBe('true');
+    expect(hide.getAttribute('aria-controls')).toBe(find('.ctr-pad').id);
+    press('Skryť klávesnicu');
+    expect(isFolded()).toBe(true);
+    expect(key('Zobraziť klávesnicu').getAttribute('aria-expanded')).toBe('false');
+    tap('p3-reading');
+    expect(isFolded()).toBe(false);
+    expect(title()).toBe('Bod 3 · odchýlka');
+  });
+
+  it('folds on the way to the dial, also after a field near the dial reopened it', () => {
+    scroll(100);
+    expect(isFolded()).toBe(false);
+    scroll(300);
+    expect(isFolded()).toBe(true);
+    tap('p3-reading');
+    press('5');
+    scroll(310);
+    expect(isFolded()).toBe(false);
+    scroll(340);
+    expect(isFolded()).toBe(true);
+  });
+
+  it('does not fold when scrolling back up from the dial', () => {
+    scroll(300);
+    press('Zobraziť klávesnicu');
+    scroll(250);
+    expect(isFolded()).toBe(false);
+  });
+
+  it.each([
+    ['dial and keypad both fit', 800, true],
+    ['the keypad is not docked', 667, false],
+  ])('stays open when %s', (_name, height, isDocked) => {
+    set('innerHeight', height);
+    docked = isDocked;
+    scroll(300);
+    expect(isFolded()).toBe(false);
+  });
+
+  it('shows the compact result only while the full one is scrolled away', () => {
+    expect(document.querySelector('.ctr-compact')).toBeNull();
+    onIntersect(false, -50);
+    // A visual copy; screen readers keep the full result.
+    expect(find('.ctr-compact').getAttribute('aria-hidden')).toBe('true');
+    onIntersect(true, 90);
+    expect(document.querySelector('.ctr-compact')).toBeNull();
+  });
+
+  it('offers the legend as a popover with its own close button', () => {
+    const legend = find('#ctr-legend');
+    expect(legend.getAttribute('popover')).toBe('auto');
+    const open = find('.ctr-tools > button');
+    expect(open.textContent).toBe('Legenda');
+    expect(open.getAttribute('popovertarget')).toBe(legend.id);
+    const close = legend.querySelector('button');
+    expect(close?.textContent).toBe('Zavrieť');
+    expect(close?.getAttribute('popovertarget')).toBe(legend.id);
+    expect(close?.getAttribute('popovertargetaction')).toBe('hide');
   });
 });
